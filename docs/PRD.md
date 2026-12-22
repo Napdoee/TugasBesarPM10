@@ -24,7 +24,7 @@ watch the queue, and review activity.
 | F6 | Live monitoring | Two tabs show 2 online; queue refreshes every 5 s; reconnects |
 | F7 | Activity log | Summary by status code, endpoints and unique IPs |
 | F8 | Rendering comparison | `/csr` and `/ssr` show the same catalog; FCP and LCP recorded and compared |
-| F9 | Java SOLID module | `java-module/` compiles with `javac`; `Main` demonstrates SRP, OCP, LSP, ISP, DIP, polymorphism and constructor injection |
+| F9 | SOLID module (Python) | `python -m backend.business_logic.solid.demo` runs and demonstrates SRP, OCP, LSP, ISP, DIP, polymorphism and constructor injection |
 
 ## Non-functional
 - Layered: presentation / business_logic / data_access, with constructor injection.
@@ -40,3 +40,4 @@ watch the queue, and review activity.
 - Schedule editing (jadwal is seed data), notifications, fines.
 - Persistent audit log (in memory, resets on restart).
 - Docker or container packaging (local run only).
+- Java code; Materi 2-3 SOLID are implemented in Python.

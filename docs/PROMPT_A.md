@@ -8,6 +8,7 @@ Edit only Person A files (CONTRACT, "Ownership"). Run PHASE0.md first if needed.
    logging or returning the secret; then schema, constraints, seed and repository
    per ERD.
 2. `business_logic/`: all rules, errors and status transitions; no HTTP code.
+   Include `solid/` (Python SOLID module: SRP, OCP, LSP, ISP, DIP) per CONTRACT.
 3. `api/`: Pydantic models and endpoints; map each DomainError to its status.
 4. `ai_evaluator/`: GradingSummary validated through Pydantic,
    `IAIEvaluator(ABC).evaluate(peminjaman, alat)`, and a deterministic
@@ -23,7 +24,7 @@ Edit only Person A files (CONTRACT, "Ownership"). Run PHASE0.md first if needed.
    defaultdict(list) and set; middleware and `/api/logs/summary`.
 8. Tests: every error, every status code, invalid Pydantic input (422),
    concurrent loans on the last item, double return, retry success / recover /
-   fallback, WebSocket, log summary. Use a temporary database through `LAB_DB_PATH`.
+   fallback, WebSocket, log summary, SOLID module. Use a temporary database through `LAB_DB_PATH`.
 
 ## Done when
 The backend checks in TESTING.md pass. Report files created, the pytest summary

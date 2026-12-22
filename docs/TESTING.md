@@ -5,15 +5,15 @@
 - On port 8010: /health 200; valid loan 201; nim "123" 422; too many items 409;
   unknown tool 404; /api/logs/summary 200.
 - `.env` is ignored by Git; `SECRET_TOKEN` is read with python-dotenv and never printed.
+- `python -m backend.business_logic.solid.demo` demonstrates SRP, OCP, LSP, ISP,
+  DIP, polymorphism and constructor injection in Python.
 
-## Frontend and Java (B)
+## Frontend (B)
 - `python -m pytest -q tests/test_rendering.py` passes.
 - On port 8011 every page returns 200.
-- `javac` compiles `java-module/src` and `java -cp java-module/out Main` demonstrates
-  SRP, OCP, LSP, ISP, DIP, polymorphism and constructor injection.
 - The app runs locally with uvicorn and local SQLite; Docker is not required.
 
-## Integration check (both, after merging backend then frontend/Java)
+## Integration check (both, after merging backend then frontend)
 1. `python -m pytest -q`
 2. `uvicorn backend.main:app --port 8000`
 3. In the browser: create a tool, submit a loan, approve, return; stock is restored.
@@ -25,4 +25,4 @@
 
 ## Screenshots for the report
 Dashboard, catalog, form validation error, AI result, monitoring with 2 clients,
-log summary, Lighthouse CSR vs SSR, Java SOLID output, Swagger /docs, git graph.
+log summary, Lighthouse CSR vs SSR, SOLID demo output, Swagger /docs, git graph.
