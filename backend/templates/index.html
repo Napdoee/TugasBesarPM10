@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as ui with context %}
+
+{% block konten %}
+<section class="sapaan">
+  <h1>Dasbor laboratorium</h1>
+  <p class="sapaan__garis">Ringkasan stok, antrean persetujuan, dan aktivitas terakhir.</p>
+</section>
+
+<section class="panel" aria-labelledby="j-judul">
+  <h2 id="j-judul" class="panel__judul">Kondisi stok</h2>
+  <div class="bacaan">
+    <div class="bacaan__item">
+      <span class="bacaan__nilai angka">{{ total_tersedia }}</span>
+      <span class="bacaan__label">unit tersedia dari {{ total_stok }}</span>
+    </div>
+    <div class="bacaan__item">
+      <span class="bacaan__nilai angka">{{ menunggu }}</span>
+      <span class="bacaan__label">peminjaman menunggu persetujuan</span>
+    </div>
+    <div class="bacaan__item">
+      <span class="bacaan__nilai angka">{{ ringkasan.get('total_requests', 0) }}</span>
+      <span class="bacaan__label">permintaan tercatat pada log aktivitas</span>
+    </div>
+  </div>
+  {% if alat %}
+  <ul class="daftar-alat">
+    {% for a in alat %}
+    <li class="baris-alat">
+      <div class="baris-alat__nama">
+        <a href="/alat/{{ a.id }}">{{ a.nama }}</a>
+        <p class="baris-alat__deskripsi">{{ a.kategori }}</p>
+      </div>
+      <div class="baris-alat__stok">{{ ui.meter(a.stok_tersedia, a.stok_total) }}</div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="kosong">Belum ada alat di katalog.</p>
+  {% endif %}
+</section>
+
+<div class="dua-kolom">
+  <section class="panel" aria-labelledby="antrean-judul">
+    <h2 id="antrean-judul" class="panel__judul">Antrean persetujuan</h2>
+    {% if antrean %}
+    <ul class="daftar-kecil">
+      {% for p in antrean %}
+      <li>
+        <a href="/peminjaman#peminjaman-{{ p.id }}">#{{ p.id }} · {{ p.nama }}</a>
+        <span class="daftar-kecil__meta">{{ p.ruang_lab }} · jam {{ p.jam_ke }} · {{ p.jumlah }} unit</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="kosong">Tidak ada peminjaman yang menunggu.</p>
+    {% endif %}
+    <p class="tautan-kaki"><a href="/peminjaman">Kelola peminjaman</a></p>
+  </section>
+
+  <section class="panel" aria-labelledby="kritis-judul">
+    <h2 id="kritis-judul" class="panel__judul">Stok menipis</h2>
+    {% if kritis %}
+    <ul class="daftar-kecil">
+      {% for a in kritis %}
+      <li>
+        <a href="/alat/{{ a.id }}">{{ a.nama }}</a>
+        <span class="daftar-kecil__meta">{{ a.stok_tersedia }} dari {{ a.stok_total }} unit tersisa</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="kosong">Semua alat masih memiliki stok di atas 20 persen.</p>
+    {% endif %}
+    <p class="tautan-kaki"><a href="/alat">Buka katalog alat</a></p>
+  </section>
+</div>
+{% endblock %}
