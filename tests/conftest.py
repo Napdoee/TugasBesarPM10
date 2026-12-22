@@ -1,0 +1,25 @@
+"""Shared fixtures for Person A backend tests."""
+
+from __future__ import annotations
+
+from fastapi.testclient import TestClient
+import pytest
+
+from backend import dependencies
+from backend.main import app
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    monkeypatch.setenv("LAB_DB_PATH", str(tmp_path / "test.db"))
+    monkeypatch.setattr(dependencies, "AI_LOG_PATH", tmp_path / "logs" / "application.json")
+    app.dependency_overrides.clear()
+    with TestClient(app) as test_client:
+        yield test_client
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def service(tmp_path, monkeypatch):
+    monkeypatch.setenv("LAB_DB_PATH", str(tmp_path / "service.db"))
+    return dependencies.get_lab_service()
