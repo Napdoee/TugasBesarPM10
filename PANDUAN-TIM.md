@@ -5,8 +5,13 @@
 2. Orang A membuka AI agent, jawab "A", lalu minta: "jalankan Phase 0". Push ke `main`.
 3. Orang B clone/pull `main`. Sejak titik ini keduanya bisa bekerja bersamaan.
 4. Masing-masing membuka AI agent, jawab A atau B, lalu minta: "kerjakan bagianku".
-5. Gabungkan PR: **backend dulu**, lalu frontend.
+5. Gabungkan PR: **backend dulu**, lalu frontend + modul Java.
 6. Jalankan bagian "Integration check" di `docs/TESTING.md`, lalu beri tag `v1.0.0`.
+
+## Peran
+- Orang A: backend, config, evaluator, retry/fallback, WebSocket, audit log.
+- Orang B: frontend, rendering/Lighthouse, `java-module/`, dokumentasi.
+- Docker tidak dipakai; aplikasi berjalan lokal dengan SQLite lokal.
 
 ## Kalau AI tidak bertanya A atau B
 Claude Code membaca `CLAUDE.md`; banyak agent lain membaca `AGENTS.md`.
@@ -17,9 +22,21 @@ ketik: "Baca AGENTS.md dan ikuti dari STEP 0."
 Beri tahu temanmu, ubah `docs/CONTRACT.md` di PR kecil tersendiri, gabungkan,
 lalu keduanya pull `main`.
 
-## Harus dicek ke dosen / lembar tugas
-- [ ] Daftar **10 topik praktikum** (belum ada di dokumen mana pun).
-- [ ] Maksud "tabel Lighthouse before/after" (sementara: sebelum dan sesudah header Cache-Control).
-- [ ] Apakah tambahan berikut diterima: status peminjaman (setujui/tolak/kembali)
-      dan field `tanggal`.
-- [ ] Apakah evaluator AI tiruan (mock) cukup, atau wajib model AI sungguhan.
+## Sudah terjawab dari TUGAS FINAL PRAKTIKUM PL.pdf
+- **10 topik praktikum**: (1) Python Immutable Data Structure dan Log Tracker,
+  (2) Java SOLID SRP/OCP/LSP, (3) Lima Prinsip SOLID pada Java, (4) Git Version
+  Control dan Environment Configuration, (5) Layered Architecture dan Error
+  Handling pada Python, (6) REST API dan Validasi Pydantic dengan FastAPI,
+  (7) AI Evaluator dengan Pydantic dan Abstract Interface, (8) Retry, Exponential
+  Backoff, dan Fallback Service, (9) WebSocket, Real-Time Monitoring, dan Server
+  Push, (10) CSR, SSR, dan Lighthouse.
+- **Lighthouse**: PDF meminta perbandingan **CSR vs SSR** pada `/csr` dan `/ssr`,
+  Chrome Lighthouse, throttling Fast 3G, mencatat FCP dan LCP, plus screenshot
+  dan analisis singkat. Bukan tabel before/after header Cache-Control.
+- **Status peminjaman dan `tanggal`**: PDF tidak melarang; fitur boleh disesuaikan
+  dengan tema, jadi keduanya aman dipakai.
+- **Evaluator AI**: PDF memang meminta `MockAIEvaluator` (simulasi AI) yang
+  divalidasi dengan skema Pydantic, jadi mock sudah memenuhi ketentuan.
+- **Java**: Materi 2 dan 3 mewajibkan modul Java SOLID; sudah ditambahkan ke
+  `CONTRACT`, `PROMPT_B`, dan `TESTING` (pemilik: Orang B). Docker tidak disebut
+  di PDF, jadi dihapus dari spesifikasi.

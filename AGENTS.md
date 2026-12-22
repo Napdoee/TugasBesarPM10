@@ -5,7 +5,7 @@
 Before reading further docs, planning, editing files or running commands, ask
 this exact question and wait for the answer:
 
-> Kamu orang pertama (A: backend) atau orang kedua (B: frontend, Docker, dokumentasi)?
+> Kamu orang pertama (A: backend) atau orang kedua (B: frontend, Java, dokumentasi)?
 
 - Ask at the start of every new session, even if the first message is a task.
 - Do not guess from the branch name, git author, open files or commit history.
