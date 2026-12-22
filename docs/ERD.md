@@ -37,6 +37,8 @@ erDiagram
 `JADWAL` has no foreign key. A loan conflicts with a class when `ruang` equals
 `ruang_lab`, `jam` equals `jam_ke`, and `hari` matches the weekday of `tanggal`.
 `hari` values: Senin, Selasa, Rabu, Kamis, Jumat, Sabtu, Minggu.
+A schedule conflict never blocks `POST /api/peminjaman`; it only lowers the
+evaluation score and is described in `GradingSummary.notes`.
 
 ## Constraints
 - All columns NOT NULL; `deskripsi` defaults to ''.
@@ -52,4 +54,21 @@ In one transaction:
 If no row changes, raise InsufficientStockError and do not insert the loan.
 
 ## Seed (only when tables are empty)
-5-6 tools and 3 schedule rows.
+`alat` (stok_tersedia = stok_total):
+
+| nama | kategori | stok_total | deskripsi |
+|---|---|---|---|
+| Laptop ASUS VivoBook 14 | Laptop | 10 | Laptop untuk praktikum pemrograman. |
+| PC Desktop Lab | Komputer | 20 | Komputer desktop untuk praktikum. |
+| Proyektor Epson EB-X06 | Proyektor | 4 | Proyektor untuk presentasi di kelas. |
+| Router MikroTik RB750 | Jaringan | 6 | Router untuk praktikum jaringan komputer. |
+| Arduino Uno R3 | Mikrokontroler | 15 | Board mikrokontroler untuk praktikum. |
+| Osiloskop Digital | Elektronik | 3 | Osiloskop untuk praktikum elektronika. |
+
+`jadwal`:
+
+| matkul | ruang | hari | jam |
+|---|---|---|---|
+| Pemrograman Lanjut | LAB_A | Senin | 1 |
+| Basis Data | LAB_B | Selasa | 3 |
+| Jaringan Komputer | LAB_C | Rabu | 5 |
