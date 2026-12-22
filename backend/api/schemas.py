@@ -64,3 +64,12 @@ class StatusUpdate(BaseModel):
     """Payload for changing a loan status."""
 
     status: StatusLiteral
+
+
+class LogSummary(BaseModel):
+    """Aggregated activity report from the in-memory tracker."""
+
+    total_requests: int
+    by_status: dict[str, int]
+    endpoints_by_status: dict[str, list[str]]
+    unique_ips: int

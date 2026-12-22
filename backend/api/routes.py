@@ -5,9 +5,17 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Response, status
 
 from backend.ai_evaluator.schemas import GradingSummary
-from backend.api.schemas import Alat, AlatInput, LoanInput, Peminjaman, StatusUpdate
+from backend.api.schemas import (
+    Alat,
+    AlatInput,
+    LoanInput,
+    LogSummary,
+    Peminjaman,
+    StatusUpdate,
+)
+from backend.audit_log.interfaces import ILogTracker
 from backend.business_logic.interfaces import LabService
-from backend.dependencies import get_lab_service
+from backend.dependencies import get_lab_service, get_log_tracker
 
 router = APIRouter()
 
@@ -83,3 +91,8 @@ def evaluate_peminjaman(
     peminjaman_id: int, service: LabService = Depends(get_lab_service)
 ) -> dict:
     return service.evaluate(peminjaman_id)
+
+
+@router.get("/api/logs/summary", response_model=LogSummary)
+def logs_summary(tracker: ILogTracker = Depends(get_log_tracker)) -> dict:
+    return tracker.get_summary()
