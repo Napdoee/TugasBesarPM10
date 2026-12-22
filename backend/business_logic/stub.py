@@ -1,14 +1,20 @@
 """Phase 0 stub for LabService: list methods return sample records."""
 
-from datetime import date, datetime, timezone
+from __future__ import annotations
+
+from datetime import date
 from typing import Any
 from uuid import uuid4
 
 from backend.business_logic.interfaces import LabService
+from backend.utils import utc_now_iso
 
 
 class StubLabService(LabService):
-    """Placeholder until the database-backed service replaces it."""
+    """Placeholder kept for compatibility; real service replaces it."""
+
+    def ping(self) -> bool:
+        return True
 
     def list_alat(self) -> list[dict[str, Any]]:
         return [
@@ -44,7 +50,7 @@ class StubLabService(LabService):
                 "keperluan": "Praktikum pemrograman",
                 "status": "menunggu",
                 "token": uuid4().hex,
-                "created_at": datetime.now(timezone.utc).isoformat(),
+                "created_at": utc_now_iso(),
             }
         ]
 

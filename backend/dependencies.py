@@ -1,16 +1,47 @@
 """Application wiring for Person A services and Person B consumers."""
 
+from __future__ import annotations
+
+from pathlib import Path
+
+from backend.ai_evaluator.mock import MockAIEvaluator
 from backend.audit_log.interfaces import ILogTracker
 from backend.audit_log.stub import StubLogTracker
 from backend.business_logic.interfaces import LabService
-from backend.business_logic.stub import StubLabService
+from backend.business_logic.service import LabServiceImpl
+from backend.config import ROOT_DIR, load_settings
+from backend.data_access.database import Database
+from backend.data_access.repository import SqliteLabRepository
+from backend.retry_fallback.resilient import RetryFallbackEvaluator
+from backend.websocket.manager import ConnectionManager
+
+AI_LOG_PATH = ROOT_DIR / "logs" / "application.json"
+
+_manager: ConnectionManager | None = None
 
 
 def get_lab_service() -> LabService:
-    """Return the active lab service implementation."""
-    return StubLabService()
+    """Build the database-backed lab service for the current settings."""
+    settings = load_settings()
+    database = Database(settings.lab_db_path)
+    repository = SqliteLabRepository(database)
+    repository.initialize()
+    evaluator = RetryFallbackEvaluator(
+        MockAIEvaluator(), log_path=AI_LOG_PATH
+    )
+    return LabServiceImpl(repository=repository, evaluator=evaluator)
 
 
 def get_log_tracker() -> ILogTracker:
     """Return the active activity log tracker implementation."""
     return StubLogTracker()
+
+
+def get_connection_manager() -> ConnectionManager:
+    """Return the application-wide WebSocket connection manager."""
+    global _manager
+    if _manager is None:
+        _manager = ConnectionManager(
+            lab_service_provider=get_lab_service, tick_interval=5.0
+        )
+    return _manager

@@ -1,11 +1,17 @@
 """Abstract service contract for laboratory operations."""
 
+from __future__ import annotations
+
 from abc import ABC, abstractmethod
 from typing import Any
 
 
 class LabService(ABC):
     """Business rules for tools and loans. Returned records are dicts."""
+
+    @abstractmethod
+    def ping(self) -> bool:
+        """Return whether the backing database is reachable."""
 
     @abstractmethod
     def list_alat(self) -> list[dict[str, Any]]:
