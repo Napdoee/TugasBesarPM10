@@ -4,9 +4,10 @@ Change it only in a small separate PR, after telling the other person.
 Either person may open that PR.
 
 ## Stack (fixed)
-Python 3.11+, FastAPI, Pydantic v2, Uvicorn (`uvicorn[standard]`), sqlite3,
-Jinja2, vanilla JS, one CSS file, pytest, httpx, python-dotenv.
-No Java. No frontend framework. No Docker; the app runs locally with a local SQLite file.
+Python 3.11+, FastAPI, Pydantic v2, Uvicorn (`uvicorn[standard]`), psycopg 3
+(PostgreSQL/Supabase) with SQLite fallback, Jinja2, vanilla JS, one CSS file, pytest,
+httpx, python-dotenv. No Java. No frontend framework. No Docker; the app runs locally
+with SQLite or PostgreSQL, and can use Supabase PostgreSQL through `DATABASE_URL`.
 
 ## Ownership
 | Person A (backend) | Person B (frontend, docs) |
@@ -27,11 +28,17 @@ includes both.
 - Services depend on `abc.ABC` interfaces, injected through constructors.
   Wiring lives only in `backend/dependencies.py`.
 - Never commit `.env`. `.env.example` holds `SECRET_TOKEN=<YOUR_SECRET_TOKEN>`,
-  `APP_HOST=127.0.0.1`, `APP_PORT=8000`, `LAB_DB_PATH=backend/data/lab.db`.
+  `APP_HOST=127.0.0.1`, `APP_PORT=8000`, `DATABASE_URL=`, and
+  `LAB_DB_PATH=backend/data/lab.db`.
   `backend/config.py` loads `.env` with `python-dotenv` and reads `SECRET_TOKEN`
   (Materi 4); never print, log, or return its value. The token is not used for
   authentication because auth is out of scope. Relative paths resolve from the
   repository root.
+- Database selection: a non-empty `DATABASE_URL` selects PostgreSQL (for example
+  Supabase; `postgres://` and `postgresql+*://` driver prefixes are normalized to
+  `postgresql://`); an empty `DATABASE_URL` falls back to SQLite at `LAB_DB_PATH`.
+  Both `SECRET_TOKEN` and `DATABASE_URL` are hidden from `Settings` repr/logs.
+  PostgreSQL tests are opt-in through `TEST_DATABASE_URL`; regular tests use SQLite.
 - Domain errors return `{"detail": str}` with an Indonesian message. Pydantic
   request-validation failures keep FastAPI's default 422 body (English); HTML pages
   translate validation errors into Indonesian copy.
@@ -189,6 +196,7 @@ Materi 2 and 3 are implemented in Python (no Java) under
 `backend/presentation/routes.py` exports `router`. Static files are at `/static`.
 
 ## Git
-Branches: A uses `feat/backend-core` and `feat/audit-log`; B uses `feat/frontend-ui`.
-Imperative English commits, PRs, no force-push. Merge `feat/audit-log` with
-`--no-ff`. Tag `v1.0.0` after the integration check.
+Branches: A uses `feat/backend-core`, `feat/audit-log`, and `feat/postgres`; B uses
+`feat/frontend-ui`. Imperative English commits, PRs, no force-push. Merge
+`feat/audit-log` and `feat/postgres` with `--no-ff`. Tag `v1.0.0` after the
+integration check.

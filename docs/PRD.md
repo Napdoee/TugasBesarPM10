@@ -28,7 +28,9 @@ watch the queue, and review activity.
 
 ## Non-functional
 - Layered: presentation / business_logic / data_access, with constructor injection.
-- Runs locally with `uvicorn` and a local SQLite database; no Docker or external services.
+- Runs with `uvicorn`; uses PostgreSQL when `DATABASE_URL` is set (for example
+  Supabase hosting) and falls back to a local SQLite database when it is empty. No
+  Docker or external services required for local runs.
 - UI copy in Indonesian, usable at 360 px width.
 - Stock stays correct under concurrent requests.
 - User input is always escaped when displayed.
@@ -39,5 +41,5 @@ watch the queue, and review activity.
 - A real AI provider (mock only, swappable through `IAIEvaluator`).
 - Schedule editing (jadwal is seed data), notifications, fines.
 - Persistent audit log (in memory, resets on restart).
-- Docker or container packaging (local run only).
+- Docker or container packaging (run locally or on Supabase).
 - Java code; Materi 2-3 SOLID are implemented in Python.

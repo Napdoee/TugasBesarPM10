@@ -11,7 +11,7 @@
 ## Peran
 - Orang A: backend, config, SOLID module (Python), evaluator, retry/fallback, WebSocket, audit log.
 - Orang B: frontend, rendering/Lighthouse, dokumentasi.
-- Docker tidak dipakai; aplikasi berjalan lokal dengan SQLite lokal. Tidak memakai Java.
+- Docker tidak dipakai; aplikasi berjalan lokal dengan SQLite lokal (fallback) atau PostgreSQL/Supabase lewat `DATABASE_URL`. Tidak memakai Java.
 
 ## Kalau AI tidak bertanya A atau B
 Claude Code membaca `CLAUDE.md`; banyak agent lain membaca `AGENTS.md`.
@@ -39,4 +39,4 @@ lalu keduanya pull `main`.
   divalidasi dengan skema Pydantic, jadi mock sudah memenuhi ketentuan.
 - **Java**: sudah dikonfirmasi ke dosen/asisten bahwa tidak perlu Java; Materi 2
   dan 3 dikerjakan dengan **Python** di `backend/business_logic/solid/` (milik
-  Orang A). Docker tidak dipakai; aplikasi jalan lokal dengan SQLite lokal.
+  Orang A). Docker tidak dipakai; aplikasi jalan lokal dengan SQLite lokal (fallback) atau PostgreSQL/Supabase lewat `DATABASE_URL`.
