@@ -5,17 +5,18 @@ Either person may open that PR.
 
 ## Stack (fixed)
 Python 3.11+, FastAPI, Pydantic v2, Uvicorn (`uvicorn[standard]`), sqlite3,
-Jinja2, vanilla JS, one CSS file, pytest, httpx, python-dotenv, Docker.
-No Java. No frontend framework.
+Jinja2, vanilla JS, one CSS file, pytest, httpx, python-dotenv.
+Java (JDK 17+, standard library only) for the standalone SOLID module.
+No frontend framework. No Docker; the app runs locally with a local SQLite file.
 
 ## Ownership
-| Person A (backend) | Person B (frontend, Docker, docs) |
+| Person A (backend) | Person B (frontend, Java, docs) |
 |---|---|
 | backend/main.py, config.py, dependencies.py, requirements.txt | backend/presentation/ (after Phase 0) |
 | backend/business_logic/, data_access/, api/ | backend/templates/, backend/static/ |
-| backend/ai_evaluator/, retry_fallback/, audit_log/, websocket/ | docs/ADR-001..004.md, docs/TESTING.md |
+| backend/ai_evaluator/, retry_fallback/, audit_log/, websocket/ | java-module/, docs/ADR-001..004.md, docs/TESTING.md |
 | tests/ (all except test_rendering.py) | tests/test_rendering.py |
-| .env.example, .gitignore | Dockerfile, docker-compose.yml, .dockerignore, README.md |
+| .env.example, .gitignore | README.md |
 
 `backend/presentation/routes.py` is created as an empty router by Person A in
 Phase 0 and is owned by Person B from then on. `backend/api/` holds the JSON REST
@@ -28,9 +29,10 @@ includes both.
   Wiring lives only in `backend/dependencies.py`.
 - Never commit `.env`. `.env.example` holds `SECRET_TOKEN=<YOUR_SECRET_TOKEN>`,
   `APP_HOST=127.0.0.1`, `APP_PORT=8000`, `LAB_DB_PATH=backend/data/lab.db`.
-  `SECRET_TOKEN` is reserved by the assignment template and is not used for
-  authentication because auth is out of scope. `python-dotenv` loads `.env` from
-  the repository root when present; relative paths resolve from the repository root.
+  `backend/config.py` loads `.env` with `python-dotenv` and reads `SECRET_TOKEN`
+  (Materi 4); never print, log, or return its value. The token is not used for
+  authentication because auth is out of scope. Relative paths resolve from the
+  repository root.
 - Domain errors return `{"detail": str}` with an Indonesian message. Pydantic
   request-validation failures keep FastAPI's default 422 body (English); HTML pages
   translate validation errors into Indonesian copy.
@@ -162,6 +164,25 @@ and reconnects with backoff (1, 2, 4, max 10 s).
   `status` (`"success"`, `"error"`, or `"timeout"`), and `fallback_activated` (`false`).
   After all attempts fail, one final line records `attempt: 4`, `status: "fallback"`,
   and `fallback_activated: true`. The log directory is created on demand.
+
+## Java SOLID module (Person B)
+`java-module/src/` is a standalone Java 17+ program (no build tool, no external
+libraries) covering Materi 2 and 3:
+- SRP: separate processor (calculation logic), printer (report generation and
+  printing), and storage (saves results to a file) classes.
+- OCP: `ITaxCalculator` with `DosenTax` (5%), `StaffTax` (2.5%), and at least one
+  new implementation (for example `MahasiswaTax`); the processor is extensible
+  without changes.
+- LSP: every `ITaxCalculator` is usable through the same caller contract; no
+  `instanceof` checks.
+- ISP: `IReportGenerator` and `IDataExporter` are separate interfaces; classes
+  implement only what they need.
+- DIP: supporting services depend on interfaces with at least two concrete
+  implementations and constructor injection; `Main` proves implementations are
+  swappable.
+- `Main` runs and prints evidence for every implementation and SOLID principle.
+  Folder layout follows `docs/PROMPT_B.md`; compile with `javac` into `java-module/out`
+  and run `java -cp java-module/out Main`. No generated `.class` files are committed.
 
 ## Pages
 `/`, `/alat`, `/alat/{id}`, `/peminjaman`, `/monitoring`, `/logs`, `/csr`, `/ssr`.

@@ -23,11 +23,12 @@ watch the queue, and review activity.
 | F5 | Resilience | Evaluator failure is retried, then answered by a labelled fallback |
 | F6 | Live monitoring | Two tabs show 2 online; queue refreshes every 5 s; reconnects |
 | F7 | Activity log | Summary by status code, endpoints and unique IPs |
-| F8 | Rendering comparison | `/csr` and `/ssr` show the same catalog; FCP and LCP recorded |
-| F9 | Packaging | `docker compose up --build` gives a healthy container |
+| F8 | Rendering comparison | `/csr` and `/ssr` show the same catalog; FCP and LCP recorded and compared |
+| F9 | Java SOLID module | `java-module/` compiles with `javac`; `Main` demonstrates SRP, OCP, LSP, ISP, DIP, polymorphism and constructor injection |
 
 ## Non-functional
 - Layered: presentation / business_logic / data_access, with constructor injection.
+- Runs locally with `uvicorn` and a local SQLite database; no Docker or external services.
 - UI copy in Indonesian, usable at 360 px width.
 - Stock stays correct under concurrent requests.
 - User input is always escaped when displayed.
@@ -38,3 +39,4 @@ watch the queue, and review activity.
 - A real AI provider (mock only, swappable through `IAIEvaluator`).
 - Schedule editing (jadwal is seed data), notifications, fines.
 - Persistent audit log (in memory, resets on restart).
+- Docker or container packaging (local run only).
