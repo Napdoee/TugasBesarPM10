@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as ui with context %}
+
+{% block konten %}
+<section class="sapaan">
+  <p class="remah"><a href="/alat">Katalog alat</a> / {{ alat.nama }}</p>
+  <h1>{{ alat.nama }}</h1>
+  <p class="sapaan__garis">{{ alat.kategori }}{% if alat.deskripsi %} · {{ alat.deskripsi }}{% endif %}</p>
+</section>
+
+<div class="dua-kolom dua-kolom--sisi">
+  <section class="panel" aria-labelledby="ubah-judul">
+    <h2 id="ubah-judul" class="panel__judul">Ubah alat</h2>
+    <form method="post" action="/alat/{{ alat.id }}/ubah" class="formulir">
+      <div class="medan">
+        <label for="nama">Nama alat</label>
+        <input id="nama" name="nama" type="text" required minlength="3" value="{{ alat.nama }}">
+      </div>
+      <div class="medan">
+        <label for="kategori">Kategori</label>
+        <input id="kategori" name="kategori" type="text" required value="{{ alat.kategori }}">
+      </div>
+      <div class="medan">
+        <label for="stok_total">Stok total</label>
+        <input id="stok_total" name="stok_total" type="number" required min="0" value="{{ alat.stok_total }}">
+        <p class="medan__bantuan">Sisa {{ alat.stok_tersedia }} unit. Menambah stok_total menambah stok tersedia, mengurangi menguranginya.</p>
+      </div>
+      <div class="medan">
+        <label for="deskripsi">Deskripsi</label>
+        <textarea id="deskripsi" name="deskripsi" rows="3">{{ alat.deskripsi }}</textarea>
+      </div>
+      <div class="tombol-baris">
+        <button class="tombol tombol--utama" type="submit" name="aksi" value="simpan">Simpan perubahan</button>
+        <a class="tombol tombol--halus" href="/alat">Kembali ke katalog</a>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel" aria-labelledby="riwayat-judul">
+    <h2 id="riwayat-judul" class="panel__judul">Stok dan riwayat peminjaman</h2>
+    <p class="stok-besar">{{ ui.meter(alat.stok_tersedia, alat.stok_total) }} <span class="stok-besar__teks">unit tersedia</span></p>
+    {% if peminjaman %}
+    <ul class="daftar-kecil">
+      {% for p in peminjaman %}
+      <li>
+        <a href="/peminjaman#peminjaman-{{ p.id }}">#{{ p.id }} · {{ p.nama }}</a>
+        <span class="daftar-kecil__meta">{{ p.tanggal }} jam {{ p.jam_ke }} · {{ p.jumlah }} unit · {{ ui.status_pinjaman(p.status) }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="kosong">Alat ini belum pernah dipinjam.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

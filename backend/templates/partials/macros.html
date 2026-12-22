@@ -1,0 +1,30 @@
+{% macro meter(tersedia, total) -%}
+{%- set rasio = (100 * tersedia / total) if total else 0 -%}
+{%- set kelas = 'meter--habis' if tersedia == 0 else ('meter--menipis' if tersedia * 5 <= total else '') -%}
+<span class="meter {{ kelas }}" aria-hidden="true"><span class="meter__isi" style="width: {{ rasio }}%"></span></span>
+<span class="angka">{{ tersedia }}<span class="angka__pisah">/</span>{{ total }}</span>
+{%- endmacro %}
+
+{% macro status_pinjaman(status) -%}
+{%- set kelas = {'menunggu': 'status--menunggu', 'disetujui': 'status--disetujui', 'ditolak': 'status--ditolak', 'dikembalikan': 'status--dikembalikan'}.get(status, '') -%}
+<span class="status {{ kelas }}">{{ status_label.get(status, status) }}</span>
+{%- endmacro %}
+
+{% macro token(nilai) -%}
+<code class="token">{{ nilai }}</code>
+{%- endmacro %}
+
+{% macro baris_katalog(a) -%}
+<tr class="baris-alat">
+  <td class="k-nama">
+    <a data-field="tautan" href="/alat/{{ a.get('id', '') }}"><span data-field="nama">{{ a.get('nama', '') }}</span></a>
+    <p class="baris-alat__deskripsi"><span data-field="kategori">{{ a.get('kategori', '') }}</span> · <span data-field="deskripsi">{{ a.get('deskripsi', '') }}</span></p>
+  </td>
+  <td class="k-stok">
+    {% set tersedia = a.get('stok_tersedia', 0) %}
+    {% set total = a.get('stok_total', 0) %}
+    <span class="meter" data-field="meter"><span class="meter__isi" data-field="meter-isi" style="width: {{ (100 * tersedia / total) if total else 0 }}%"></span></span>
+    <span class="angka"><span data-field="tersedia">{{ tersedia }}</span><span class="angka__pisah">/</span><span data-field="total">{{ total }}</span></span>
+  </td>
+</tr>
+{%- endmacro %}
