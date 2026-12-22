@@ -6,15 +6,14 @@ Either person may open that PR.
 ## Stack (fixed)
 Python 3.11+, FastAPI, Pydantic v2, Uvicorn (`uvicorn[standard]`), sqlite3,
 Jinja2, vanilla JS, one CSS file, pytest, httpx, python-dotenv.
-Java (JDK 17+, standard library only) for the standalone SOLID module.
-No frontend framework. No Docker; the app runs locally with a local SQLite file.
+No Java. No frontend framework. No Docker; the app runs locally with a local SQLite file.
 
 ## Ownership
-| Person A (backend) | Person B (frontend, Java, docs) |
+| Person A (backend) | Person B (frontend, docs) |
 |---|---|
 | backend/main.py, config.py, dependencies.py, requirements.txt | backend/presentation/ (after Phase 0) |
-| backend/business_logic/, data_access/, api/ | backend/templates/, backend/static/ |
-| backend/ai_evaluator/, retry_fallback/, audit_log/, websocket/ | java-module/, docs/ADR-001..004.md, docs/TESTING.md |
+| backend/business_logic/ (incl. solid/), data_access/, api/ | backend/templates/, backend/static/ |
+| backend/ai_evaluator/, retry_fallback/, audit_log/, websocket/ | docs/ADR-001..004.md, docs/TESTING.md |
 | tests/ (all except test_rendering.py) | tests/test_rendering.py |
 | .env.example, .gitignore | README.md |
 
@@ -165,24 +164,25 @@ and reconnects with backoff (1, 2, 4, max 10 s).
   After all attempts fail, one final line records `attempt: 4`, `status: "fallback"`,
   and `fallback_activated: true`. The log directory is created on demand.
 
-## Java SOLID module (Person B)
-`java-module/src/` is a standalone Java 17+ program (no build tool, no external
-libraries) covering Materi 2 and 3:
-- SRP: separate processor (calculation logic), printer (report generation and
-  printing), and storage (saves results to a file) classes.
-- OCP: `ITaxCalculator` with `DosenTax` (5%), `StaffTax` (2.5%), and at least one
-  new implementation (for example `MahasiswaTax`); the processor is extensible
-  without changes.
+## SOLID implementation (Person A, Python)
+Materi 2 and 3 are implemented in Python (no Java) under
+`backend/business_logic/solid/` using only the standard library:
+- SRP: separate processor (`processor.py`, calculation logic), printer
+  (`printer.py`, report generation and printing), and storage (`storage.py`,
+  saves results to a file) classes.
+- OCP: `interfaces.py` defines `ITaxCalculator` (`abc.ABC`) with `DosenTax` (5%),
+  `StaffTax` (2.5%), and at least one new implementation (for example
+  `MahasiswaTax`); the processor is extensible without edits.
 - LSP: every `ITaxCalculator` is usable through the same caller contract; no
-  `instanceof` checks.
-- ISP: `IReportGenerator` and `IDataExporter` are separate interfaces; classes
-  implement only what they need.
-- DIP: supporting services depend on interfaces with at least two concrete
-  implementations and constructor injection; `Main` proves implementations are
+  `isinstance` checks.
+- ISP: `IReportGenerator` and `IDataExporter` are separate ABCs; classes implement
+  only what they need.
+- DIP: supporting services depend on ABCs with at least two concrete
+  implementations and constructor injection; `demo.py` proves implementations are
   swappable.
-- `Main` runs and prints evidence for every implementation and SOLID principle.
-  Folder layout follows `docs/PROMPT_B.md`; compile with `javac` into `java-module/out`
-  and run `java -cp java-module/out Main`. No generated `.class` files are committed.
+- `python -m backend.business_logic.solid.demo` prints evidence for every
+  implementation and principle; `tests/test_solid.py` covers SRP, OCP, LSP, ISP,
+  and DIP.
 
 ## Pages
 `/`, `/alat`, `/alat/{id}`, `/peminjaman`, `/monitoring`, `/logs`, `/csr`, `/ssr`.
