@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 
 from backend import dependencies
 from backend.api.routes import router as api_router
+from backend.audit_log.middleware import AuditLogMiddleware
 from backend.exceptions import (
     DomainError,
     InsufficientStockError,
@@ -55,6 +56,9 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+app.add_middleware(
+    AuditLogMiddleware, tracker=dependencies.get_log_tracker()
+)
 
 
 @app.exception_handler(DomainError)
