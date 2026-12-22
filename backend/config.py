@@ -10,6 +10,23 @@ from dotenv import load_dotenv
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
+_URL_PREFIXES = (
+    ("postgres://", "postgresql://"),
+    ("postgresql+psycopg://", "postgresql://"),
+    ("postgresql+psycopg2://", "postgresql://"),
+    ("postgresql+asyncpg://", "postgresql://"),
+)
+
+
+def normalize_database_url(raw: str | None) -> str:
+    """Normalize database URL variants accepted by hosting providers."""
+    value = (raw or "").strip()
+    for old_prefix, new_prefix in _URL_PREFIXES:
+        if value.startswith(old_prefix):
+            value = new_prefix + value[len(old_prefix):]
+            break
+    return value
+
 
 def _resolve_path(raw: str) -> Path:
     path = Path(raw)
@@ -20,12 +37,13 @@ def _resolve_path(raw: str) -> Path:
 
 @dataclass(frozen=True)
 class Settings:
-    """Resolved runtime settings. The secret is hidden from repr()."""
+    """Resolved runtime settings. Secrets are hidden from repr()."""
 
     app_host: str
     app_port: int
     lab_db_path: Path
     secret_token: str = field(repr=False)
+    database_url: str = field(default="", repr=False)
 
     @property
     def APP_HOST(self) -> str:  # noqa: N802 - contract name
@@ -43,6 +61,10 @@ class Settings:
     def SECRET_TOKEN(self) -> str:  # noqa: N802 - contract name
         return self.secret_token
 
+    @property
+    def DATABASE_URL(self) -> str:  # noqa: N802 - contract name
+        return self.database_url
+
 
 def load_settings() -> Settings:
     """Load .env without overriding existing environment variables."""
@@ -54,7 +76,14 @@ def load_settings() -> Settings:
         port = 8000
     db_path = _resolve_path(os.getenv("LAB_DB_PATH", "backend/data/lab.db"))
     secret = os.getenv("SECRET_TOKEN", "")
-    return Settings(app_host=host, app_port=port, lab_db_path=db_path, secret_token=secret)
+    database_url = normalize_database_url(os.getenv("DATABASE_URL", ""))
+    return Settings(
+        app_host=host,
+        app_port=port,
+        lab_db_path=db_path,
+        secret_token=secret,
+        database_url=database_url,
+    )
 
 
 _INITIAL_SETTINGS = load_settings()
@@ -62,3 +91,4 @@ APP_HOST = _INITIAL_SETTINGS.app_host
 APP_PORT = _INITIAL_SETTINGS.app_port
 LAB_DB_PATH = _INITIAL_SETTINGS.lab_db_path
 SECRET_TOKEN = _INITIAL_SETTINGS.secret_token
+DATABASE_URL = _INITIAL_SETTINGS.database_url

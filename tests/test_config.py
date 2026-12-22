@@ -5,7 +5,12 @@ from __future__ import annotations
 from pathlib import Path
 
 from backend import config
-from backend.config import ROOT_DIR, load_settings
+from backend.config import ROOT_DIR, load_settings, normalize_database_url
+from backend.data_access.database import (
+    Database,
+    PostgresDatabase,
+    create_database,
+)
 
 
 def test_load_settings_reads_environment(monkeypatch, tmp_path):
@@ -42,3 +47,47 @@ def test_config_module_exposes_contract_names():
     assert isinstance(config.APP_PORT, int)
     assert isinstance(config.LAB_DB_PATH, Path)
     assert isinstance(config.SECRET_TOKEN, str)
+    assert isinstance(config.DATABASE_URL, str)
+
+
+def test_database_url_loaded_normalized_and_hidden_from_repr(monkeypatch):
+    monkeypatch.setenv(
+        "DATABASE_URL",
+        "postgres://user:supersecret@db.example.com:5432/postgres?sslmode=require",
+    )
+    settings = load_settings()
+    assert settings.database_url == (
+        "postgresql://user:supersecret@db.example.com:5432/postgres?sslmode=require"
+    )
+    assert settings.DATABASE_URL == settings.database_url
+    assert "supersecret" not in repr(settings)
+    assert "supersecret" not in str(settings)
+
+
+def test_normalize_database_url_variants():
+    assert normalize_database_url("") == ""
+    assert normalize_database_url("  ") == ""
+    assert normalize_database_url("postgres://u:p@h:5432/d") == "postgresql://u:p@h:5432/d"
+    assert (
+        normalize_database_url("postgresql+psycopg://u:p@h:5432/d")
+        == "postgresql://u:p@h:5432/d"
+    )
+    assert (
+        normalize_database_url("postgresql+asyncpg://u:p@h:5432/d")
+        == "postgresql://u:p@h:5432/d"
+    )
+    assert (
+        normalize_database_url("postgresql://u:p@h:5432/d?sslmode=require")
+        == "postgresql://u:p@h:5432/d?sslmode=require"
+    )
+
+
+def test_create_database_prefers_postgres_and_falls_back_to_sqlite(tmp_path):
+    pg = create_database("postgresql://u:p@localhost:5432/db", tmp_path / "x.db")
+    assert isinstance(pg, PostgresDatabase)
+    assert pg.dialect == "postgres"
+    assert "u:p" not in repr(pg)
+
+    sqlite_db = create_database("", tmp_path / "x.db")
+    assert isinstance(sqlite_db, Database)
+    assert sqlite_db.dialect == "sqlite"
