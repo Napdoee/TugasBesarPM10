@@ -5,9 +5,20 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime
 
+from starlette.websockets import WebSocketDisconnect
+import pytest
+
 from backend import dependencies
 from backend.websocket.manager import ConnectionManager
-from tests.helpers import sample_loan
+from tests.helpers import bearer, login_token, sample_loan
+
+
+def _token(client) -> str:
+    return client.headers["Authorization"].split(" ", 1)[1]
+
+
+def _ws_path(client) -> str:
+    return f"/ws?token={_token(client)}"
 
 
 def assert_utc_timestamp(value: str) -> None:
@@ -36,7 +47,7 @@ def test_websocket_welcome_online_ping_and_leave(client):
     old_interval = manager.tick_interval
     manager.tick_interval = 60.0
     try:
-        with client.websocket_connect("/ws") as first:
+        with client.websocket_connect(_ws_path(client)) as first:
             welcome = first.receive_json()
             assert welcome["type"] == "welcome"
             assert welcome["online"] == 1
@@ -45,7 +56,7 @@ def test_websocket_welcome_online_ping_and_leave(client):
             assert online["type"] == "online"
             assert online["online"] == 1
 
-            with client.websocket_connect("/ws") as second:
+            with client.websocket_connect(_ws_path(client)) as second:
                 welcome2 = second.receive_json()
                 assert welcome2["type"] == "welcome"
                 assert welcome2["online"] == 2
@@ -86,7 +97,7 @@ def test_websocket_tick_broadcasts_pending_queue_every_interval(client):
     old_interval = manager.tick_interval
     manager.tick_interval = 0.05
     try:
-        with client.websocket_connect("/ws") as websocket:
+        with client.websocket_connect(_ws_path(client)) as websocket:
             assert websocket.receive_json()["type"] == "welcome"
             assert websocket.receive_json()["type"] == "online"
             tick = websocket.receive_json()
@@ -103,6 +114,27 @@ def test_websocket_tick_broadcasts_pending_queue_every_interval(client):
             assert all(loan["status"] == "menunggu" for loan in antrean)
     finally:
         manager.tick_interval = old_interval
+
+
+def test_websocket_rejects_missing_or_invalid_token_with_4401(client):
+    for path in ["/ws", "/ws?token=", "/ws?token=palsu"]:
+        with client.websocket_connect(path) as websocket:
+            with pytest.raises(WebSocketDisconnect) as exc_info:
+                websocket.receive_json()
+            assert exc_info.value.code == 4401
+
+
+def test_websocket_rejects_class_account_with_4403(client):
+    created = client.post(
+        "/api/akun",
+        json={"username": "ti2a", "password": "rahasia1", "nama_kelas": "TI-2A"},
+    )
+    assert created.status_code == 201
+    token = login_token(client, "ti2a", "rahasia1")
+    with client.websocket_connect(f"/ws?token={token}") as websocket:
+        with pytest.raises(WebSocketDisconnect) as exc_info:
+            websocket.receive_json()
+        assert exc_info.value.code == 4403
 
 
 def test_manager_removes_dead_clients_during_send_and_broadcast():

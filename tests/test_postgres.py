@@ -22,7 +22,14 @@ from backend.exceptions import (
     ToolNotFoundError,
 )
 from backend.main import app
-from tests.helpers import next_weekday, sample_loan
+from tests.helpers import (
+    ADMIN_PASSWORD,
+    ADMIN_USERNAME,
+    bearer,
+    login_token,
+    next_weekday,
+    sample_loan,
+)
 
 TEST_DSN = os.getenv("TEST_DATABASE_URL", "")
 pytestmark = pytest.mark.skipif(
@@ -32,7 +39,9 @@ pytestmark = pytest.mark.skipif(
 
 def _drop_tables() -> None:
     with psycopg.connect(TEST_DSN, autocommit=True) as conn:
-        conn.execute("DROP TABLE IF EXISTS peminjaman, alat, jadwal CASCADE")
+        conn.execute(
+            "DROP TABLE IF EXISTS umpan_balik, peminjaman, akun, alat, jadwal CASCADE"
+        )
 
 
 @pytest.fixture
@@ -59,6 +68,8 @@ def test_postgres_schema_seed_ping_and_idempotent_initialize(pg_database):
     assert len(alat) == 6
     assert alat[0]["nama"] == "Laptop ASUS VivoBook 14"
     assert alat[0]["stok_tersedia"] == 10
+    assert alat[0]["gambar_url"] == "/images/laptop.svg"
+    assert [item["username"] for item in repository.list_akun()] == [ADMIN_USERNAME]
 
     with pg_database.connection() as conn:
         count = conn.execute("SELECT COUNT(*) AS count FROM jadwal").fetchone()["count"]
@@ -66,6 +77,7 @@ def test_postgres_schema_seed_ping_and_idempotent_initialize(pg_database):
 
     repository.initialize()
     assert len(repository.list_alat()) == 6
+    assert len(repository.list_akun()) == 1
     with pg_database.connection() as conn:
         count = conn.execute("SELECT COUNT(*) AS count FROM jadwal").fetchone()["count"]
     assert count == 3
@@ -100,10 +112,21 @@ def test_postgres_service_crud_transitions_and_evaluate(pg_database):
         {"nama": "Kamera PG", "kategori": "Kamera", "stok_total": 3, "deskripsi": ""}
     )
     assert service.get_alat(alat["id"])["stok_tersedia"] == 3
+    assert service.get_alat(alat["id"])["gambar_url"] == "/images/placeholder.svg"
 
     loan = service.create_peminjaman(sample_loan(alat_id=alat["id"], jumlah=2))
     assert loan["status"] == "menunggu"
     assert service.get_alat(alat["id"])["stok_tersedia"] == 1
+
+    feedback = service.create_umpan_balik(
+        alat["id"], {"kondisi": "rusak", "pesan": "Lensa tergores."}
+    )
+    assert feedback["status"] == "baru"
+    assert feedback["alat_nama"] == "Kamera PG"
+    listed_feedback = service.list_umpan_balik()
+    assert [item["id"] for item in listed_feedback] == [feedback["id"]]
+    handled = service.change_umpan_balik_status(feedback["id"], "ditangani")
+    assert handled["status"] == "ditangani"
 
     approved = service.change_status(loan["id"], "disetujui")
     assert approved["status"] == "disetujui"
@@ -192,6 +215,9 @@ def test_postgres_atomic_last_item_and_double_return(pg_database):
 def test_postgres_api_end_to_end(pg_database, monkeypatch, tmp_path):
     monkeypatch.setenv("DATABASE_URL", TEST_DSN)
     monkeypatch.setenv("LAB_DB_PATH", str(tmp_path / "unused.db"))
+    monkeypatch.setenv("SECRET_TOKEN", "test-pg-secret")
+    monkeypatch.setenv("ADMIN_USERNAME", ADMIN_USERNAME)
+    monkeypatch.setenv("ADMIN_PASSWORD", ADMIN_PASSWORD)
     monkeypatch.setattr(
         dependencies, "AI_LOG_PATH", tmp_path / "logs" / "application.json"
     )
@@ -203,30 +229,87 @@ def test_postgres_api_end_to_end(pg_database, monkeypatch, tmp_path):
         assert health.status_code == 200
         assert health.json() == {"status": "ok", "dependencies": {"db": "ok"}}
 
-        alat = client.get("/api/alat")
+        admin_token = login_token(client, ADMIN_USERNAME, ADMIN_PASSWORD)
+        admin = bearer(admin_token)
+
+        alat = client.get("/api/alat", headers=admin)
         assert alat.status_code == 200
         assert len(alat.json()) == 6
+        assert alat.json()[0]["gambar_url"] == "/images/laptop.svg"
 
-        created = client.post("/api/peminjaman", json=sample_loan(jumlah=1))
+        akun = client.post(
+            "/api/akun",
+            json={"username": "ti2a", "password": "rahasia1", "nama_kelas": "TI-2A"},
+            headers=admin,
+        )
+        assert akun.status_code == 201
+        akun_id = akun.json()["id"]
+
+        class_token = login_token(client, "ti2a", "rahasia1")
+        class_headers = bearer(class_token)
+
+        created = client.post(
+            "/api/peminjaman", json=sample_loan(jumlah=1), headers=class_headers
+        )
         assert created.status_code == 201
         loan = created.json()
         assert loan["status"] == "menunggu"
+        assert loan["akun_id"] == akun_id
+        assert loan["nama_kelas"] == "TI-2A"
 
-        evaluated = client.post(f"/api/peminjaman/{loan['id']}/evaluate")
+        own = client.get("/api/peminjaman/saya", headers=class_headers)
+        assert own.status_code == 200
+        assert [item["id"] for item in own.json()] == [loan["id"]]
+
+        forbidden = client.get("/api/peminjaman", headers=class_headers)
+        assert forbidden.status_code == 403
+
+        feedback = client.post(
+            "/api/umpan-balik",
+            json={
+                "alat_id": loan["alat_id"],
+                "kondisi": "error",
+                "pesan": "Perangkat mati saat dipakai.",
+            },
+            headers=class_headers,
+        )
+        assert feedback.status_code == 201
+        feedback_data = feedback.json()
+        assert feedback_data["akun_id"] == akun_id
+        assert feedback_data["gambar_url"] == "/images/laptop.svg"
+
+        evaluated = client.post(
+            f"/api/peminjaman/{loan['id']}/evaluate", headers=admin
+        )
         assert evaluated.status_code == 200
         assert evaluated.json()["source"] == "ai"
         assert evaluated.json()["similarity_score"] == 0.91
 
         approved = client.patch(
-            f"/api/peminjaman/{loan['id']}/status", json={"status": "disetujui"}
+            f"/api/peminjaman/{loan['id']}/status",
+            json={"status": "disetujui"},
+            headers=admin,
         )
         assert approved.status_code == 200
         returned = client.patch(
-            f"/api/peminjaman/{loan['id']}/status", json={"status": "dikembalikan"}
+            f"/api/peminjaman/{loan['id']}/status",
+            json={"status": "dikembalikan"},
+            headers=admin,
         )
         assert returned.status_code == 200
-        assert client.get("/api/alat/1").json()["stok_tersedia"] == 10
+        assert client.get("/api/alat/1", headers=admin).json()["stok_tersedia"] == 10
 
-        summary = client.get("/api/logs/summary")
+        feedback_list = client.get("/api/umpan-balik", headers=admin)
+        assert feedback_list.status_code == 200
+        assert [item["id"] for item in feedback_list.json()] == [feedback_data["id"]]
+        handled = client.patch(
+            f"/api/umpan-balik/{feedback_data['id']}/status",
+            json={"status": "ditangani"},
+            headers=admin,
+        )
+        assert handled.status_code == 200
+        assert handled.json()["status"] == "ditangani"
+
+        summary = client.get("/api/logs/summary", headers=admin)
         assert summary.status_code == 200
         assert summary.json()["total_requests"] >= 7

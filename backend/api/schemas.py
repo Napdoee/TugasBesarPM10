@@ -9,6 +9,11 @@ from pydantic import BaseModel, Field, field_validator
 
 StatusLiteral = Literal["menunggu", "disetujui", "ditolak", "dikembalikan"]
 RuangLabLiteral = Literal["LAB_A", "LAB_B", "LAB_C"]
+RoleLiteral = Literal["admin", "kelas"]
+KondisiLiteral = Literal["baik", "rusak", "error"]
+FeedbackStatusLiteral = Literal["baru", "ditangani"]
+
+DEFAULT_GAMBAR_URL = "/images/placeholder.svg"
 
 
 class AlatInput(BaseModel):
@@ -18,13 +23,19 @@ class AlatInput(BaseModel):
     kategori: str = Field(min_length=1)
     stok_total: int = Field(ge=0)
     deskripsi: str = ""
+    gambar_url: str | None = None
 
 
-class Alat(AlatInput):
+class Alat(BaseModel):
     """Tool record returned by the API."""
 
     id: int
+    nama: str = Field(min_length=3)
+    kategori: str = Field(min_length=1)
+    stok_total: int = Field(ge=0)
     stok_tersedia: int = Field(ge=0)
+    deskripsi: str = ""
+    gambar_url: str = DEFAULT_GAMBAR_URL
 
 
 class LoanInput(BaseModel):
@@ -55,6 +66,8 @@ class Peminjaman(LoanInput):
     """Loan record returned by the API."""
 
     id: int
+    akun_id: int | None = None
+    nama_kelas: str = ""
     status: StatusLiteral
     token: str = Field(pattern=r"^[0-9a-f]{32}$")
     created_at: str
@@ -64,6 +77,74 @@ class StatusUpdate(BaseModel):
     """Payload for changing a loan status."""
 
     status: StatusLiteral
+
+
+class LoginInput(BaseModel):
+    """Payload for signing in with an admin or class account."""
+
+    username: str = Field(min_length=1, max_length=64)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class AkunPublic(BaseModel):
+    """Account record without password hash."""
+
+    id: int
+    username: str
+    role: RoleLiteral
+    nama_kelas: str = ""
+    created_at: str = ""
+
+
+class LoginResponse(BaseModel):
+    """Token response returned after a successful login."""
+
+    token: str
+    token_type: Literal["bearer"] = "bearer"
+    user: AkunPublic
+
+
+class AkunCreateInput(BaseModel):
+    """Payload for creating a shared class account."""
+
+    username: str = Field(min_length=3, max_length=32)
+    password: str = Field(min_length=6, max_length=128)
+    nama_kelas: str = Field(min_length=2, max_length=50)
+
+
+class PasswordResetInput(BaseModel):
+    """Payload for resetting a class account password."""
+
+    password: str = Field(min_length=6, max_length=128)
+
+
+class UmpanBalikInput(BaseModel):
+    """Payload for reporting tool condition from the catalog."""
+
+    alat_id: int = Field(ge=1)
+    kondisi: KondisiLiteral
+    pesan: str = Field(min_length=3, max_length=1000)
+
+
+class UmpanBalik(BaseModel):
+    """Feedback record returned by the API."""
+
+    id: int
+    alat_id: int
+    alat_nama: str = ""
+    gambar_url: str = DEFAULT_GAMBAR_URL
+    akun_id: int | None = None
+    nama_kelas: str = ""
+    kondisi: KondisiLiteral
+    pesan: str
+    status: FeedbackStatusLiteral
+    created_at: str
+
+
+class UmpanBalikStatusUpdate(BaseModel):
+    """Payload for marking feedback as handled or new."""
+
+    status: FeedbackStatusLiteral
 
 
 class LogSummary(BaseModel):
