@@ -1,33 +1,16 @@
-# Role A: backend, evaluator, resilience, WebSocket
+# Role A: backend, auth/RBAC, evaluator, resilience, WebSocket
 
-Edit only Person A files (CONTRACT, "Ownership"). Run PHASE0.md first if needed.
+Edit only Person A files (`docs/CONTRACT.md`, "Ownership").
 
 ## Tasks, in order
-1. `backend/config.py` and `data_access/`: load `.env` with `python-dotenv` and
-   expose `APP_HOST`, `APP_PORT`, `LAB_DB_PATH`, `DATABASE_URL`, and `SECRET_TOKEN`
-   without ever logging or returning the secrets; use PostgreSQL when
-   `DATABASE_URL` is set and SQLite at `LAB_DB_PATH` when it is empty; then schema,
-   constraints, seed and repository per ERD.
-2. `business_logic/`: all rules, errors and status transitions; no HTTP code.
-   Include `solid/` (Python SOLID module: SRP, OCP, LSP, ISP, DIP) per CONTRACT.
-3. `api/`: Pydantic models and endpoints; map each DomainError to its status.
-4. `ai_evaluator/`: GradingSummary validated through Pydantic,
-   `IAIEvaluator(ABC).evaluate(peminjaman, alat)`, and a deterministic
-   MockAIEvaluator with a `fail_times` parameter; score from quantity relative to
-   `stok_total`, schedule conflict and `keperluan` detail per CONTRACT.
-5. `retry_fallback/`: initial attempt plus 3 retries, delays 0.2 / 0.4 / 0.8 s,
-   2 s timeout per attempt, then a fallback with `source="fallback"`.
-   Log one JSON object per line to logs/application.json (timestamp, service,
-   attempt, status, fallback_activated). Delays are injectable.
-6. `websocket/`: manager, online broadcast, 5 s tick, ping/pong, removal of dead clients.
-7. `audit_log/` (branch `feat/audit-log`): `LogEntry` namedtuple (ip_address,
-   endpoint, status_code), `ILogTracker`, MemoryLogTracker using Counter,
-   defaultdict(list) and set; middleware and `/api/logs/summary`.
-8. Tests: every error, every status code, invalid Pydantic input (422),
-   concurrent loans on the last item, double return, retry success / recover /
-   fallback, WebSocket, log summary, SOLID module. Use a temporary database through `LAB_DB_PATH`.
-   PostgreSQL integration tests use `TEST_DATABASE_URL` and are skipped when it is unset.
+1. `backend/config.py` and `security.py`: load `.env` with `python-dotenv`, expose `APP_HOST`, `APP_PORT`, `LAB_DB_PATH`, `DATABASE_URL`, `SECRET_TOKEN`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` without logging secrets; PBKDF2-SHA256 password hashing and HMAC-SHA256 token signing/verification.
+2. `data_access/`: SQLite fallback and PostgreSQL/Supabase support (`akun`, `alat` with `gambar_url`, `peminjaman` with `akun_id`/`nama_kelas`, `umpan_balik`, `jadwal`).
+3. `business_logic/`: `LabServiceImpl`, `AuthService`, and `solid/` (Python SOLID module: SRP, OCP, LSP, ISP, DIP).
+4. `api/`: Pydantic models, auth/RBAC dependencies (`get_current_user`, `require_admin`), REST endpoints, and `DomainError` HTTP status mapping in `backend/main.py`.
+5. `ai_evaluator/` and `retry_fallback/`: `MockAIEvaluator`, `RetryFallbackEvaluator` (4 attempts, 0.2/0.4/0.8 s backoff, 2 s timeout, fallback), JSONL logging to `logs/application.json`.
+6. `websocket/`: `WS /ws?token=` (admin-only, `4401`/`4403`), online broadcast, 5 s tick, ping/pong, dead-client removal.
+7. `audit_log/`: immutable `LogEntry` namedtuple, `MemoryLogTracker`, `AuditLogMiddleware`, `/api/logs/summary`.
+8. Tests: `tests/test_security.py`, `test_api.py`, `test_data_access.py`, `test_postgres.py`, `test_evaluator_retry.py`, `test_websocket.py`, `test_audit_log.py`, `test_solid.py`, `test_config.py`.
 
 ## Done when
-The backend checks in TESTING.md pass. Report files created, the pytest summary
-line, observed status codes and any deviation from CONTRACT.
+Backend checks in `docs/TESTING.md` pass.

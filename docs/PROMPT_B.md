@@ -1,42 +1,19 @@
-# Role B: frontend, rendering, docs
+# Role B: frontend (Node.js/Express/EJS/Tailwind), rendering, docs
 
-Edit only Person B files (CONTRACT, "Ownership"). Use the service interface;
-never reimplement rules. While A is unfinished, work against the Phase 0 stubs.
+Edit only Person B files (`docs/CONTRACT.md`, "Ownership").
 
 ## Tasks, in order
-1. `presentation/routes.py`: all pages; show DomainError messages, not tracebacks.
-2. Templates, one CSS file, one JS file. Indonesian copy, usable at 360 px.
-   - `/alat`: create, edit, delete
-   - `/peminjaman`: form, list, approve / reject / return, "Evaluasi AI"
-   - `/monitoring`: online count, message/activity history, automatic server
-     updates, connection status, ping, reconnect
-3. `/csr` (fetch with loading and error states) and `/ssr` (server-rendered
-   data present in the initial HTML) with the same markup and data.
-4. ADR-001 layering and injection; ADR-002 timeout, retry, fallback; ADR-003
-   WebSocket protocol; ADR-004 CSR vs SSR rendering and performance. Each has
-   Context, Decision, Consequences, Status.
-5. README: background, features, mermaid architecture, structure, local setup
-   (venv, requirements, `.env`, uvicorn; no Docker), API and page tables, the 10
-   practicum topics mapped to files, Git notes, Lighthouse table. The 10 topics:
-   1. Python Immutable Data Structure and Log Tracker
-   2. SOLID: SRP, OCP, LSP (Python)
-   3. Five SOLID Principles (adds ISP, DIP; Python)
-   4. Git Version Control and Environment Configuration
-   5. Layered Architecture and Error Handling in Python
-   6. REST API and Pydantic Validation with FastAPI
-   7. AI Evaluator with Pydantic and Abstract Interface
-   8. Retry, Exponential Backoff, and Fallback Service
-   9. WebSocket, Real-Time Monitoring, and Server Push
-   10. CSR, SSR, and Lighthouse
-   Topics 2 and 3 map to `backend/business_logic/solid/` (Python, no Java).
-6. `tests/test_rendering.py`: pages return 200; a seeded tool name is in `/ssr`
-   HTML and absent from `/csr` HTML.
-
-## Lighthouse
-Mobile, Fast 3G, `/csr` and `/ssr`. Record FCP and LCP for both; put the
-CSR vs SSR comparison table, short analysis, and screenshots in README.
-If Chrome is unavailable, write the steps and leave TODO.
+1. `frontend/src/server.js`: Express server, HttpOnly `lab_token` cookie auth (`/login`, `/logout`), `/api/*` proxy to `BACKEND_URL` with Bearer header, role-based page guards (`admin` vs `kelas`).
+2. `frontend/views/` and `frontend/public/`: EJS templates, Tailwind CSS v4 (`styles.css`), vanilla JS (`csr.js`, `monitoring.js`, `pages.js`, `confirm.js`), SVG tool images + `placeholder.svg`. Indonesian copy, usable at 360 px.
+   - `/alat` & `/alat/:id`: catalog with images, create/edit/delete for `admin`.
+   - `/peminjaman`: loan form, own loans for `kelas`, full queue + approve/reject/return/"Evaluasi AI" for `admin`.
+   - `/umpan-balik`: condition feedback form, admin status handling.
+   - `/akun`: shared class account management (`admin`).
+   - `/monitoring`: admin WebSocket monitoring (online count, 5 s tick, ping, reconnect backoff).
+   - `/logs`: admin HTTP audit summary.
+3. `/csr` and `/ssr`: same catalog & images, client fetch vs server-rendered HTML.
+4. `docs/ADR-001.md`..`ADR-004.md`, `docs/LIGHTHOUSE.md`, `docs/TESTING.md`, `README.md`.
+5. `tests/test_rendering.py`: verify frontend views/scripts and backend `/api/alat` contract.
 
 ## Done when
-The frontend checks in TESTING.md pass. Report files created, observed page
-status codes, the pytest summary and anything incomplete.
+Frontend and integration checks in `docs/TESTING.md` pass.
