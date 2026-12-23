@@ -129,17 +129,17 @@
     const gambar = amanGambar(alat.gambar_url);
     const bisaPinjam = tersedia > 0;
     return `
-      <article class="flex flex-col overflow-hidden rounded-lg border border-line bg-card shadow-sm transition hover:shadow-md">
-        <div class="aspect-[16/10] overflow-hidden bg-accent-soft">
-          <img src="${esc(gambar)}" alt="Gambar ${esc(alat.nama)}" class="h-full w-full object-cover" loading="lazy" data-fallback="1">
+      <article class="group flex flex-col overflow-hidden rounded-xl border border-line bg-card shadow-xs transition hover:border-ink-300 hover:shadow-md">
+        <div class="relative aspect-[16/10] overflow-hidden bg-accent-soft">
+          <img src="${esc(gambar)}" alt="Gambar ${esc(alat.nama)}" class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" loading="lazy" data-fallback="1">
+          <span class="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-ink-700 shadow-xs">${esc(alat.kategori)}</span>
+          <span class="absolute right-3 top-3 ${stok.cls} shadow-xs">${stok.label}</span>
         </div>
-        <div class="flex grow flex-col gap-2 p-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="rounded-full bg-ink-100 px-2.5 py-0.5 text-xs font-semibold text-ink-700">${esc(alat.kategori)}</span>
-            <span class="${stok.cls}">${stok.label}</span>
-          </div>
-          <h2 class="text-base font-bold leading-snug">${esc(alat.nama)}</h2>
-          <p class="line-clamp-2 text-sm text-muted">${esc(alat.deskripsi || 'Tidak ada deskripsi.')}</p>
+        <div class="flex grow flex-col gap-2.5 p-4">
+          <h2 class="text-base font-bold leading-snug text-ink-950">
+            <a href="/alat/${id}" class="hover:text-accent hover:underline">${esc(alat.nama)}</a>
+          </h2>
+          <p class="line-clamp-2 text-xs leading-relaxed text-muted">${esc(alat.deskripsi || 'Tidak ada deskripsi.')}</p>
           <div class="mt-1">
             <div class="flex items-center justify-between text-xs">
               <span class="font-mono font-semibold text-ink-700">${tersedia} / ${total} tersedia</span>
@@ -147,8 +147,8 @@
             </div>
             <div class="meter mt-1.5"><span class="meter-fill ${tone}" style="width: ${persen}%"></span></div>
           </div>
-          <div class="mt-auto flex flex-wrap gap-2 pt-3">
-            <button type="button" class="btn btn-primary btn-small" data-aksi="pinjam" data-id="${id}" ${bisaPinjam ? '' : 'disabled'}>Pinjam</button>
+          <div class="mt-auto grid grid-cols-2 gap-2 pt-3">
+            <button type="button" class="btn btn-primary btn-small col-span-2" data-aksi="pinjam" data-id="${id}" ${bisaPinjam ? '' : 'disabled'}>${bisaPinjam ? 'Pinjam Alat' : 'Stok Habis'}</button>
             <button type="button" class="btn btn-ghost btn-small" data-aksi="umpan" data-id="${id}">Umpan Balik</button>
             <a href="/alat/${id}" class="btn btn-ghost btn-small">Detail</a>
           </div>

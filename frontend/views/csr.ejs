@@ -1,21 +1,22 @@
 <%- include('partials/header') %>
+
 <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
   <div>
-    <div class="flex items-center gap-2">
-      <p class="panel-title">Client-Side Rendering</p>
-      <span class="badge badge-menunggu">CSR</span>
-    </div>
-    <h1 class="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Katalog Alat Laboratorium</h1>
-    <p class="mt-1 max-w-2xl text-sm text-muted">Daftar alat diambil oleh browser lewat <code class="rounded bg-ink-100 px-1 py-0.5 font-mono text-xs">fetch('/api/alat')</code> lalu dirender di sisi klien. Setiap alat menampilkan gambar, stok, tombol pinjam, dan umpan balik kondisi.</p>
+    <p class="panel-title">Client-Side Rendering · Katalog</p>
+    <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink-950 sm:text-3xl">Katalog Alat Laboratorium</h1>
+    <p class="mt-1 max-w-2xl text-sm text-muted">Pilih perangkat yang tersedia, ajukan peminjaman untuk praktikum, atau kirim laporan kondisi barang.</p>
   </div>
-  <a href="/peminjaman" class="btn btn-ghost">Lihat Peminjaman</a>
+  <div class="flex flex-wrap gap-2">
+    <a href="/peminjaman" class="btn btn-ghost"><%= user && user.role === 'admin' ? 'Kelola Peminjaman' : 'Pinjaman Saya' %></a>
+    <% if (user && user.role === 'admin') { %><a href="/alat/baru" class="btn btn-primary">+ Tambah Alat</a><% } %>
+  </div>
 </div>
 
-<div class="card mb-6">
+<section class="card mb-6 p-4 sm:p-5">
   <div class="grid gap-3 sm:grid-cols-[1fr_220px_auto] sm:items-end">
     <label class="field">
       <span class="field-label">Cari alat</span>
-      <input id="csr-cari" class="input" type="search" placeholder="Nama, kategori, atau deskripsi..." autocomplete="off">
+      <input id="csr-cari" class="input" type="search" placeholder="Nama alat, kategori, atau deskripsi..." autocomplete="off">
     </label>
     <label class="field">
       <span class="field-label">Kategori</span>
@@ -25,42 +26,45 @@
     </label>
     <button id="csr-muat-ulang" type="button" class="btn btn-ghost">Muat ulang</button>
   </div>
-  <p id="csr-jumlah" class="mt-3 font-mono text-xs text-muted" aria-live="polite"></p>
-</div>
+  <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+    <p id="csr-jumlah" class="font-mono text-xs text-muted" aria-live="polite">Memuat daftar alat...</p>
+    <span class="font-mono text-[11px] text-muted">Sumber: <code class="rounded bg-paper px-1.5 py-0.5 text-ink-700">/api/alat</code></span>
+  </div>
+</section>
 
 <div id="csr-memuat" class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-live="polite">
-  <% for (let i = 0; i < 3; i++) { %>
-    <div class="animate-pulse overflow-hidden rounded-lg border border-line bg-card shadow-sm">
+  <% for (let i = 0; i < 6; i++) { %>
+    <div class="animate-pulse overflow-hidden rounded-xl border border-line bg-card shadow-xs">
       <div class="aspect-[16/10] bg-ink-100"></div>
       <div class="space-y-3 p-4">
         <div class="h-4 w-1/3 rounded bg-ink-100"></div>
         <div class="h-5 w-3/4 rounded bg-ink-100"></div>
         <div class="h-3 w-full rounded bg-ink-100"></div>
-        <div class="h-3 w-2/3 rounded bg-ink-100"></div>
-        <div class="h-8 w-full rounded bg-ink-100"></div>
+        <div class="h-2 w-full rounded-full bg-ink-100"></div>
+        <div class="h-9 w-full rounded-lg bg-ink-100"></div>
       </div>
     </div>
   <% } %>
   <p class="sr-only">Memuat katalog...</p>
 </div>
 
-<div id="csr-galat" class="hidden rounded-lg border border-red-300 bg-red-soft p-5 text-sm text-red-800" role="alert">
+<div id="csr-galat" class="hidden rounded-xl border border-red-200 bg-red-soft p-6 text-sm text-red-800" role="alert">
   <p id="csr-galat-teks" class="font-semibold">Gagal memuat katalog.</p>
   <button id="csr-coba-lagi" type="button" class="btn btn-ghost btn-small mt-3">Coba lagi</button>
 </div>
 
-<div id="csr-kosong" class="hidden rounded-lg border border-dashed border-line bg-card p-8 text-center text-sm text-muted">Tidak ada alat yang dapat ditampilkan.</div>
+<div id="csr-kosong" class="hidden rounded-xl border border-dashed border-line bg-card p-10 text-center text-sm text-muted">Tidak ada alat yang dapat ditampilkan.</div>
 
 <div id="katalog-grid" class="hidden grid gap-5 sm:grid-cols-2 lg:grid-cols-3"></div>
 
-<p id="csr-toast" class="fixed bottom-5 left-1/2 z-50 hidden max-w-md -translate-x-1/2 rounded-lg border border-teal-300 bg-ink-950 px-4 py-3 text-sm text-white shadow-xl" role="status"></p>
+<p id="csr-toast" class="fixed bottom-5 left-1/2 z-50 hidden max-w-md -translate-x-1/2 rounded-xl border border-teal-300 bg-ink-950 px-4 py-3 text-sm font-medium text-white shadow-xl" role="status"></p>
 
 <dialog id="dialog-pinjam" class="dialog">
-  <form id="form-pinjam" class="grid gap-4 p-6" method="dialog">
-    <div class="flex items-start justify-between gap-3">
+  <form id="form-pinjam" class="grid gap-4 p-5 sm:p-6" method="dialog">
+    <div class="flex items-start justify-between gap-3 border-b border-line pb-3">
       <div>
-        <p class="panel-title">Ajukan Peminjaman</p>
-        <h2 id="pinjam-alat-nama" class="mt-1 text-lg font-bold">Pinjam alat</h2>
+        <p class="panel-title text-accent-dark">Ajukan Peminjaman</p>
+        <h2 id="pinjam-alat-nama" class="mt-1 text-lg font-bold text-ink-950">Pinjam alat</h2>
       </div>
       <button type="button" class="btn btn-ghost btn-small" data-tutup-dialog>Tutup</button>
     </div>
@@ -68,11 +72,11 @@
     <div class="grid gap-4 sm:grid-cols-2">
       <label class="field">
         <span class="field-label">NIM (10 digit)</span>
-        <input class="input" name="nim" pattern="\d{10}" maxlength="10" inputmode="numeric" required>
+        <input class="input" name="nim" pattern="\d{10}" maxlength="10" inputmode="numeric" placeholder="2301010001" required>
       </label>
       <label class="field">
         <span class="field-label">Nama peminjam</span>
-        <input class="input" name="nama" minlength="3" required>
+        <input class="input" name="nama" minlength="3" placeholder="Nama lengkap mahasiswa" required>
       </label>
       <label class="field">
         <span class="field-label">Ruang lab</span>
@@ -89,7 +93,7 @@
       <label class="field">
         <span class="field-label">Jam ke</span>
         <select class="input" name="jam_ke" required>
-          <% for (let j = 1; j <= 8; j++) { %><option value="<%= j %>"><%= j %></option><% } %>
+          <% for (let j = 1; j <= 8; j++) { %><option value="<%= j %>">Jam ke-<%= j %></option><% } %>
         </select>
       </label>
       <label class="field">
@@ -99,22 +103,22 @@
     </div>
     <label class="field">
       <span class="field-label">Keperluan</span>
-      <textarea class="input" name="keperluan" rows="2" minlength="3" required></textarea>
+      <textarea class="input" name="keperluan" rows="2" minlength="3" placeholder="Contoh: Praktikum Jaringan Komputer" required></textarea>
     </label>
-    <p id="pinjam-pesan" class="hidden rounded border border-red-300 bg-red-soft px-3 py-2 text-sm text-red-800" role="alert"></p>
-    <div class="flex flex-wrap justify-end gap-2">
+    <p id="pinjam-pesan" class="hidden rounded-lg border border-red-200 bg-red-soft px-3 py-2 text-sm text-red-800" role="alert"></p>
+    <div class="flex flex-wrap justify-end gap-2 border-t border-line pt-3">
       <button type="button" class="btn btn-ghost" data-tutup-dialog>Batal</button>
-      <button type="submit" id="pinjam-submit" class="btn btn-primary">Ajukan</button>
+      <button type="submit" id="pinjam-submit" class="btn btn-primary">Ajukan Peminjaman</button>
     </div>
   </form>
 </dialog>
 
 <dialog id="dialog-umpan" class="dialog">
-  <form id="form-umpan" class="grid gap-4 p-6" method="dialog">
-    <div class="flex items-start justify-between gap-3">
+  <form id="form-umpan" class="grid gap-4 p-5 sm:p-6" method="dialog">
+    <div class="flex items-start justify-between gap-3 border-b border-line pb-3">
       <div>
-        <p class="panel-title">Umpan Balik Kondisi</p>
-        <h2 id="umpan-alat-nama" class="mt-1 text-lg font-bold">Laporkan kondisi barang</h2>
+        <p class="panel-title text-accent-dark">Umpan Balik Kondisi</p>
+        <h2 id="umpan-alat-nama" class="mt-1 text-lg font-bold text-ink-950">Laporkan kondisi barang</h2>
       </div>
       <button type="button" class="btn btn-ghost btn-small" data-tutup-dialog>Tutup</button>
     </div>
@@ -131,11 +135,12 @@
       <span class="field-label">Pesan</span>
       <textarea class="input" name="pesan" rows="3" minlength="3" maxlength="1000" placeholder="Contoh: kipas berbunyi kasar setelah dipakai" required></textarea>
     </label>
-    <p id="umpan-pesan" class="hidden rounded border border-red-300 bg-red-soft px-3 py-2 text-sm text-red-800" role="alert"></p>
-    <div class="flex flex-wrap justify-end gap-2">
+    <p id="umpan-pesan" class="hidden rounded-lg border border-red-200 bg-red-soft px-3 py-2 text-sm text-red-800" role="alert"></p>
+    <div class="flex flex-wrap justify-end gap-2 border-t border-line pt-3">
       <button type="button" class="btn btn-ghost" data-tutup-dialog>Batal</button>
-      <button type="submit" id="umpan-submit" class="btn btn-primary">Kirim</button>
+      <button type="submit" id="umpan-submit" class="btn btn-primary">Kirim Laporan</button>
     </div>
   </form>
 </dialog>
+
 <%- include('partials/footer') %>

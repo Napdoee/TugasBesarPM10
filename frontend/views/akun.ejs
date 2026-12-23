@@ -2,21 +2,21 @@
 <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
   <div>
     <p class="panel-title">Manajemen Akses</p>
-    <h1 class="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Kelola Akun</h1>
-    <p class="mt-1 max-w-2xl text-sm text-muted">Satu akun bersama per kelas. Akun kelas hanya bisa melihat status barang, meminjam alat, dan mengirim umpan balik; sisanya hanya untuk admin.</p>
+    <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink-950 sm:text-3xl">Kelola Akun</h1>
+    <p class="mt-1 max-w-2xl text-sm text-muted">Satu akun bersama per kelas. Akun kelas hanya dapat melihat status barang, meminjam alat, dan mengirim umpan balik.</p>
   </div>
   <a href="/akun" class="btn btn-ghost">Muat Ulang</a>
 </div>
 
-<div class="grid gap-6 lg:grid-cols-[380px_minmax(0,1fr)]">
+<div class="grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
   <section class="card h-fit">
     <p class="panel-title">Buat Akun Bersama</p>
-    <h2 class="mt-1 text-lg font-bold">Akun Kelas Baru</h2>
+    <h2 class="mt-1 text-lg font-bold text-ink-950">Akun Kelas Baru</h2>
     <p class="mt-1 text-xs text-muted">Username dan nama kelas harus unik. Password minimal 6 karakter.</p>
     <form method="post" action="/akun" class="mt-4 grid gap-4">
       <label class="field">
         <span class="field-label">Username</span>
-        <input class="input" name="username" minlength="3" maxlength="32" pattern="[A-Za-z0-9._\-]{3,32}" title="3-32 karakter: huruf, angka, titik, garis bawah, atau tanda hubung" required>
+        <input class="input" name="username" minlength="3" maxlength="32" pattern="[A-Za-z0-9._\-]{3,32}" title="3-32 karakter: huruf, angka, titik, garis bawah, atau tanda hubung" placeholder="contoh: ti2a" required>
       </label>
       <label class="field">
         <span class="field-label">Nama kelas</span>
@@ -24,19 +24,19 @@
       </label>
       <label class="field">
         <span class="field-label">Password</span>
-        <input class="input" type="password" name="password" minlength="6" maxlength="128" required>
+        <input class="input" type="password" name="password" minlength="6" maxlength="128" placeholder="Minimal 6 karakter" required>
       </label>
-      <button type="submit" class="btn btn-primary">Buat Akun Kelas</button>
+      <button type="submit" class="btn btn-primary w-full">Buat Akun Kelas</button>
     </form>
   </section>
 
   <section class="card">
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
       <div>
         <p class="panel-title">Daftar Akun</p>
-        <h2 class="mt-1 text-lg font-bold">Akun Terdaftar</h2>
+        <h2 class="mt-1 text-lg font-bold text-ink-950">Akun Terdaftar</h2>
       </div>
-      <span class="font-mono text-xs text-muted"><%= jumlahKelas %> akun kelas</span>
+      <span class="rounded-full bg-paper px-2.5 py-1 font-mono text-xs text-ink-700"><%= jumlahKelas %> akun kelas</span>
     </div>
     <div class="overflow-x-auto">
       <table class="table-base">
@@ -53,17 +53,17 @@
           <% akun.forEach(function(item) { %>
             <tr>
               <td>
-                <span class="font-semibold"><%= item.username %></span>
+                <span class="font-semibold text-ink-950"><%= item.username %></span>
                 <span class="block font-mono text-[11px] text-muted">#<%= item.id %></span>
               </td>
               <td><span class="badge <%= item.role === 'admin' ? 'badge-disetujui' : 'badge-dikembalikan' %>"><%= item.role %></span></td>
-              <td><%= item.nama_kelas || '-' %></td>
+              <td class="text-sm"><%= item.nama_kelas || '-' %></td>
               <td class="whitespace-nowrap text-xs text-muted"><%= formatDateTime(item.created_at) %></td>
               <td>
                 <% if (item.role === 'kelas') { %>
                   <div class="flex flex-wrap items-center gap-2">
                     <form method="post" action="/akun/<%= item.id %>/password" class="m-0 flex flex-wrap items-center gap-1.5">
-                      <input class="input w-36 py-1 text-xs" type="password" name="password" minlength="6" maxlength="128" placeholder="Password baru" aria-label="Password baru untuk <%= item.username %>" required>
+                      <input class="input min-h-[34px] w-36 py-1 text-xs" type="password" name="password" minlength="6" maxlength="128" placeholder="Password baru" aria-label="Password baru untuk <%= item.username %>" required>
                       <button type="submit" class="btn btn-ghost btn-small">Reset</button>
                     </form>
                     <form method="post" action="/akun/<%= item.id %>/delete" class="m-0" data-konfirmasi="Hapus akun kelas <%= item.username %>?">
@@ -71,7 +71,7 @@
                     </form>
                   </div>
                 <% } else { %>
-                  <span class="text-xs text-muted">Dikelola lewat environment (ADMIN_USERNAME / ADMIN_PASSWORD).</span>
+                  <span class="text-xs text-muted">Dikelola lewat env (<code class="font-mono">ADMIN_USERNAME</code>).</span>
                 <% } %>
               </td>
             </tr>

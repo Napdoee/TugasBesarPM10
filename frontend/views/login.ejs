@@ -1,25 +1,32 @@
 <%- include('partials/header') %>
-<div class="mx-auto flex max-w-md flex-col gap-5 py-6">
+<div class="mx-auto grid max-w-md gap-5 py-6 sm:py-12">
   <section class="card">
-    <p class="panel-title">Sistem Laboratorium</p>
-    <h1 class="mt-1 text-2xl font-bold tracking-tight">Masuk ke Aplikasi</h1>
-    <p class="mt-2 text-sm text-muted">Gunakan akun admin atau akun bersama kelas untuk melihat stok barang, meminjam alat, dan mengirim umpan balik kondisi barang.</p>
+    <div class="border-b border-line pb-4">
+      <p class="panel-title text-accent-dark">Autentikasi Sistem</p>
+      <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink-950">Masuk ke Lab Komputer</h1>
+      <p class="mt-1.5 text-sm text-muted">Gunakan akun admin atau akun bersama kelas untuk melihat stok, meminjam alat, dan mengirim umpan balik.</p>
+    </div>
+
     <% if (loginError) { %>
-      <div class="mt-4 rounded border border-red-300 bg-red-soft px-3 py-2 text-sm text-red-800" role="alert"><%= loginError %></div>
+      <div class="mt-4 rounded-lg border border-red-200 bg-red-soft px-3.5 py-2.5 text-sm text-red-800" role="alert"><%= loginError %></div>
     <% } %>
+
     <form method="post" action="/login" class="mt-5 grid gap-4">
       <input type="hidden" name="next" value="<%= nextPath %>">
       <label class="field">
         <span class="field-label">Username</span>
-        <input class="input" type="text" name="username" value="<%= username %>" autocomplete="username" required autofocus>
+        <input class="input" type="text" name="username" value="<%= username %>" autocomplete="username" placeholder="admin atau akun kelas" required autofocus>
       </label>
       <label class="field">
         <span class="field-label">Password</span>
-        <input class="input" type="password" name="password" autocomplete="current-password" required>
+        <input class="input" type="password" name="password" autocomplete="current-password" placeholder="Masukkan password" required>
       </label>
-      <button type="submit" class="btn btn-primary w-full">Masuk</button>
+      <button type="submit" class="btn btn-primary mt-1 w-full" data-twe-ripple-init>Masuk ke Aplikasi</button>
     </form>
   </section>
-  <p class="text-center text-xs text-muted">Akun kelas hanya dapat melihat stok, meminjam alat, dan mengirim umpan balik. Pengelolaan data dilakukan oleh admin.</p>
+
+  <div class="rounded-xl border border-line bg-white/80 px-4 py-3 text-center text-xs text-muted">
+    Akun kelas digunakan bersama per kelas untuk peminjaman alat dan laporan kondisi barang.
+  </div>
 </div>
 <%- include('partials/footer') %>

@@ -1,8 +1,8 @@
 <%- include('partials/header') %>
 <div class="mb-6">
-  <a href="/alat" class="text-sm font-semibold text-accent hover:underline">&larr; Kembali ke daftar alat</a>
+  <a href="/alat" class="inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:underline">&larr; Kembali ke daftar alat</a>
   <p class="panel-title mt-3">Manajemen Data</p>
-  <h1 class="mt-1 text-2xl font-bold tracking-tight"><%= mode === 'create' ? 'Tambah Alat' : 'Ubah Alat' %></h1>
+  <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink-950"><%= mode === 'create' ? 'Tambah Alat' : 'Ubah Alat' %></h1>
 </div>
 
 <div class="grid gap-6 lg:grid-cols-[1fr_320px]">
@@ -28,7 +28,7 @@
     <label class="field">
       <span class="field-label">URL gambar katalog</span>
       <input class="input" name="gambar_url" value="<%= alat.gambar_url || '' %>" list="daftar-gambar" placeholder="/images/laptop.svg">
-      <span class="text-xs text-muted">Saat menambah, kosongkan untuk memakai placeholder. Saat mengubah, kosongkan untuk mempertahankan gambar saat ini. Gunakan path lokal <code>/images/...</code> atau URL http(s).</span>
+      <span class="text-xs text-muted">Saat menambah, kosongkan untuk memakai placeholder. Saat mengubah, kosongkan untuk mempertahankan gambar saat ini.</span>
     </label>
     <datalist id="daftar-gambar">
       <option value="/images/laptop.svg"></option>
@@ -39,7 +39,7 @@
       <option value="/images/osiloskop.svg"></option>
       <option value="/images/placeholder.svg"></option>
     </datalist>
-    <div class="flex flex-wrap gap-2">
+    <div class="flex flex-wrap gap-2 border-t border-line pt-3">
       <button type="submit" class="btn btn-primary"><%= mode === 'create' ? 'Simpan Alat' : 'Simpan Perubahan' %></button>
       <a href="/alat" class="btn btn-ghost">Batal</a>
     </div>
@@ -47,8 +47,8 @@
 
   <aside class="card h-fit">
     <p class="panel-title">Pratinjau Gambar</p>
-    <img src="<%= alat.gambar_url || '/images/placeholder.svg' %>" alt="Pratinjau gambar alat" class="mt-3 aspect-[16/10] w-full rounded border border-line bg-accent-soft object-cover">
-    <p class="mt-3 text-xs text-muted">Setiap alat memiliki gambar katalog. Jika URL kosong atau tidak valid, backend memakai <code>/images/placeholder.svg</code>.</p>
+    <img src="<%= alat.gambar_url || '/images/placeholder.svg' %>" alt="Pratinjau gambar alat" class="mt-3 aspect-[16/10] w-full rounded-lg border border-line bg-accent-soft object-cover">
+    <p class="mt-3 text-xs text-muted">Setiap alat memiliki gambar katalog. Jika URL kosong atau tidak valid, backend memakai <code class="font-mono">/images/placeholder.svg</code>.</p>
     <p class="mt-2 break-all font-mono text-[11px] text-muted"><%= alat.gambar_url || '/images/placeholder.svg' %></p>
   </aside>
 </div>

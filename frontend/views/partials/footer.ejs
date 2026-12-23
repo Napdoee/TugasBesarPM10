@@ -1,6 +1,10 @@
   </main>
-  <footer class="border-t border-line py-6 text-center text-xs text-muted">
-    Sistem Pengelolaan Laboratorium Komputer · FastAPI REST/WS backend + Node.js Express/EJS frontend + Tailwind CSS
+  <footer class="border-t border-line bg-white/70 py-5 text-center text-xs text-muted">
+    Sistem Pengelolaan Laboratorium Komputer · FastAPI REST/WS + Node.js Express/EJS
   </footer>
+  <% if (user && user.role === 'admin') { %>
+      </div>
+    </div>
+  <% } %>
 </body>
 </html>
