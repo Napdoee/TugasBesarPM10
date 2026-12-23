@@ -1,0 +1,55 @@
+<%- include('partials/header') %>
+<div class="mb-6">
+  <a href="/alat" class="text-sm font-semibold text-accent hover:underline">&larr; Kembali ke daftar alat</a>
+  <p class="panel-title mt-3">Manajemen Data</p>
+  <h1 class="mt-1 text-2xl font-bold tracking-tight"><%= mode === 'create' ? 'Tambah Alat' : 'Ubah Alat' %></h1>
+</div>
+
+<div class="grid gap-6 lg:grid-cols-[1fr_320px]">
+  <form method="post" action="<%= action %>" class="card grid gap-4">
+    <div class="grid gap-4 sm:grid-cols-2">
+      <label class="field sm:col-span-2">
+        <span class="field-label">Nama alat</span>
+        <input class="input" name="nama" value="<%= alat.nama || '' %>" minlength="3" required>
+      </label>
+      <label class="field">
+        <span class="field-label">Kategori</span>
+        <input class="input" name="kategori" value="<%= alat.kategori || '' %>" required>
+      </label>
+      <label class="field">
+        <span class="field-label">Stok total</span>
+        <input class="input" type="number" name="stok_total" value="<%= alat.stok_total ?? 0 %>" min="0" required>
+      </label>
+    </div>
+    <label class="field">
+      <span class="field-label">Deskripsi</span>
+      <textarea class="input" name="deskripsi" rows="3"><%= alat.deskripsi || '' %></textarea>
+    </label>
+    <label class="field">
+      <span class="field-label">URL gambar katalog</span>
+      <input class="input" name="gambar_url" value="<%= alat.gambar_url || '' %>" list="daftar-gambar" placeholder="/images/laptop.svg">
+      <span class="text-xs text-muted">Saat menambah, kosongkan untuk memakai placeholder. Saat mengubah, kosongkan untuk mempertahankan gambar saat ini. Gunakan path lokal <code>/images/...</code> atau URL http(s).</span>
+    </label>
+    <datalist id="daftar-gambar">
+      <option value="/images/laptop.svg"></option>
+      <option value="/images/pc.svg"></option>
+      <option value="/images/proyektor.svg"></option>
+      <option value="/images/router.svg"></option>
+      <option value="/images/arduino.svg"></option>
+      <option value="/images/osiloskop.svg"></option>
+      <option value="/images/placeholder.svg"></option>
+    </datalist>
+    <div class="flex flex-wrap gap-2">
+      <button type="submit" class="btn btn-primary"><%= mode === 'create' ? 'Simpan Alat' : 'Simpan Perubahan' %></button>
+      <a href="/alat" class="btn btn-ghost">Batal</a>
+    </div>
+  </form>
+
+  <aside class="card h-fit">
+    <p class="panel-title">Pratinjau Gambar</p>
+    <img src="<%= alat.gambar_url || '/images/placeholder.svg' %>" alt="Pratinjau gambar alat" class="mt-3 aspect-[16/10] w-full rounded border border-line bg-accent-soft object-cover">
+    <p class="mt-3 text-xs text-muted">Setiap alat memiliki gambar katalog. Jika URL kosong atau tidak valid, backend memakai <code>/images/placeholder.svg</code>.</p>
+    <p class="mt-2 break-all font-mono text-[11px] text-muted"><%= alat.gambar_url || '/images/placeholder.svg' %></p>
+  </aside>
+</div>
+<%- include('partials/footer') %>

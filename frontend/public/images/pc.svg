@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img" aria-label="PC Desktop">
+  <rect width="320" height="200" fill="#d8ece9"/>
+  <circle cx="270" cy="42" r="50" fill="#c4e0dc"/>
+  <circle cx="34" cy="178" r="32" fill="#c4e0dc"/>
+  <rect x="50" y="30" width="144" height="96" rx="8" fill="#14181b"/>
+  <rect x="59" y="39" width="126" height="72" rx="4" fill="#f7f6f2"/>
+  <rect x="70" y="50" width="58" height="8" rx="4" fill="#0f766e"/>
+  <rect x="70" y="66" width="86" height="6" rx="3" fill="#dcd8d0"/>
+  <rect x="70" y="80" width="70" height="6" rx="3" fill="#dcd8d0"/>
+  <rect x="70" y="94" width="44" height="6" rx="3" fill="#dcd8d0"/>
+  <rect x="104" y="126" width="36" height="10" fill="#2a3138"/>
+  <rect x="82" y="136" width="80" height="8" rx="4" fill="#2a3138"/>
+  <rect x="214" y="42" width="54" height="116" rx="8" fill="#2a3138"/>
+  <rect x="224" y="54" width="34" height="8" rx="3" fill="#4a555e"/>
+  <rect x="224" y="70" width="34" height="8" rx="3" fill="#4a555e"/>
+  <rect x="224" y="86" width="34" height="8" rx="3" fill="#4a555e"/>
+  <circle cx="241" cy="118" r="7" fill="#0f766e"/>
+  <circle cx="228" cy="140" r="3" fill="#d9b44a"/>
+  <rect x="238" y="137" width="22" height="6" rx="3" fill="#4a555e"/>
+</svg>

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img" aria-label="Arduino Uno">
+  <rect width="320" height="200" fill="#d8ece9"/>
+  <circle cx="272" cy="44" r="46" fill="#c4e0dc"/>
+  <circle cx="36" cy="174" r="32" fill="#c4e0dc"/>
+  <rect x="58" y="58" width="204" height="96" rx="10" fill="#0f766e"/>
+  <rect x="66" y="66" width="188" height="80" rx="6" fill="none" stroke="#0b5750" stroke-width="2"/>
+  <rect x="56" y="76" width="28" height="34" rx="3" fill="#8b959d"/>
+  <rect x="62" y="82" width="16" height="10" rx="2" fill="#4a555e"/>
+  <rect x="128" y="82" width="62" height="48" rx="4" fill="#14181b"/>
+  <rect x="144" y="94" width="30" height="24" rx="2" fill="#2a3138"/>
+  <circle cx="137" cy="91" r="3" fill="#d9b44a"/>
+  <g fill="#14181b">
+    <rect x="88" y="52" width="12" height="12" rx="2"/>
+    <rect x="108" y="52" width="12" height="12" rx="2"/>
+    <rect x="128" y="52" width="12" height="12" rx="2"/>
+    <rect x="148" y="52" width="12" height="12" rx="2"/>
+    <rect x="168" y="52" width="12" height="12" rx="2"/>
+    <rect x="188" y="52" width="12" height="12" rx="2"/>
+    <rect x="208" y="52" width="12" height="12" rx="2"/>
+    <rect x="228" y="52" width="12" height="12" rx="2"/>
+    <rect x="88" y="148" width="12" height="12" rx="2"/>
+    <rect x="108" y="148" width="12" height="12" rx="2"/>
+    <rect x="128" y="148" width="12" height="12" rx="2"/>
+    <rect x="148" y="148" width="12" height="12" rx="2"/>
+    <rect x="168" y="148" width="12" height="12" rx="2"/>
+    <rect x="188" y="148" width="12" height="12" rx="2"/>
+    <rect x="208" y="148" width="12" height="12" rx="2"/>
+    <rect x="228" y="148" width="12" height="12" rx="2"/>
+  </g>
+  <circle cx="216" cy="106" r="9" fill="#0b5750"/>
+  <circle cx="216" cy="106" r="5" fill="#d9b44a"/>
+  <circle cx="98" cy="106" r="5" fill="#d9b44a"/>
+  <circle cx="98" cy="124" r="5" fill="#f7f6f2"/>
+  <rect x="202" y="128" width="24" height="8" rx="4" fill="#0b5750"/>
+</svg>

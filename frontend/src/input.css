@@ -1,0 +1,163 @@
+@import "tailwindcss";
+@source "../views";
+@source "../public/js";
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-sans-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-sans-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-sans-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-mono-400-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-mono-600-latin.woff2") format("woff2");
+}
+
+@theme {
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --color-ink-950: #14181b;
+  --color-ink-800: #1d2328;
+  --color-ink-700: #2a3138;
+  --color-ink-500: #4a555e;
+  --color-ink-300: #8b959d;
+  --color-ink-100: #d9dee2;
+
+  --color-paper: #f7f6f2;
+  --color-card: #fffefb;
+  --color-line: #dcd8d0;
+  --color-muted: #56616a;
+
+  --color-accent: #0f766e;
+  --color-accent-dark: #0b5750;
+  --color-accent-soft: #d8ece9;
+  --color-amber-soft: #fdf1d7;
+  --color-red-soft: #fde8e6;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    margin: 0;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--color-accent-soft);
+    color: var(--color-accent-dark);
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded border border-transparent px-3.5 py-2 text-sm font-semibold no-underline transition disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-accent text-white hover:bg-accent-dark;
+  }
+  .btn-ghost {
+    @apply border-line bg-white text-ink-700 hover:bg-paper;
+  }
+  .btn-danger {
+    @apply bg-red-700 text-white hover:bg-red-800;
+  }
+  .btn-small {
+    @apply px-2.5 py-1 text-xs;
+  }
+  .card {
+    @apply rounded-lg border border-line bg-card p-5 shadow-sm;
+  }
+  .card-tight {
+    @apply rounded-lg border border-line bg-card p-4 shadow-sm;
+  }
+  .panel-title {
+    @apply text-xs font-semibold uppercase tracking-widest text-ink-500;
+  }
+  .field {
+    @apply grid gap-1.5;
+  }
+  .field-label {
+    @apply text-xs font-semibold uppercase tracking-wide text-ink-700;
+  }
+  .input {
+    @apply w-full rounded border border-ink-100 bg-white px-3 py-2 text-sm text-ink-950 placeholder:text-ink-300 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft;
+  }
+  .badge {
+    @apply inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold;
+  }
+  .badge-menunggu {
+    @apply border-amber-200 bg-amber-soft text-amber-800;
+  }
+  .badge-disetujui {
+    @apply border-teal-200 bg-accent-soft text-accent-dark;
+  }
+  .badge-ditolak {
+    @apply border-red-200 bg-red-soft text-red-800;
+  }
+  .badge-dikembalikan {
+    @apply border-ink-100 bg-ink-100 text-ink-700;
+  }
+  .nav-link {
+    @apply rounded px-2.5 py-1.5 text-ink-100 hover:bg-ink-700 hover:text-white;
+  }
+  .nav-link-active {
+    @apply bg-accent text-white;
+  }
+  .table-base {
+    @apply w-full border-collapse text-sm;
+  }
+  .table-base th {
+    @apply border-b border-line pb-2 pr-3 text-left text-xs font-semibold uppercase tracking-wide text-muted;
+  }
+  .table-base td {
+    @apply border-b border-line py-2.5 pr-3 align-top;
+  }
+  .table-base tbody tr:last-child td {
+    @apply border-b-0;
+  }
+  .stat-value {
+    @apply font-mono text-3xl font-semibold leading-none tracking-tight text-ink-950;
+  }
+  .stat-label {
+    @apply mt-1 block text-xs font-medium uppercase tracking-wide text-muted;
+  }
+  .dialog {
+    @apply w-full max-w-lg rounded-lg border border-line bg-card p-0 text-ink-950 shadow-xl backdrop:bg-ink-950/60;
+  }
+  .meter {
+    @apply h-1.5 w-full overflow-hidden rounded-full bg-ink-100;
+  }
+  .meter-fill {
+    @apply block h-full rounded-full transition-all duration-300;
+  }
+}

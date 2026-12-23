@@ -1,0 +1,119 @@
+<%- include('partials/header') %>
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <div class="flex items-center gap-2">
+      <p class="panel-title">Server-Side Rendering</p>
+      <span class="badge badge-disetujui">SSR</span>
+    </div>
+    <h1 class="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Dashboard Laboratorium</h1>
+    <p class="mt-1 max-w-2xl text-sm text-muted">Data pada halaman ini dirender di server Express menggunakan data langsung dari REST API FastAPI.</p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <a href="/csr" class="btn btn-primary">Buka Katalog (CSR)</a>
+    <% if (isAdmin) { %><a href="/alat/baru" class="btn btn-ghost">Tambah Alat</a><% } %>
+  </div>
+</div>
+
+<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+  <div class="card-tight">
+    <span class="panel-title">Jenis Alat</span>
+    <p class="stat-value mt-2"><%= stats.total_alat %></p>
+    <span class="stat-label">total unit: <%= stats.stok_total %></span>
+  </div>
+  <div class="card-tight">
+    <span class="panel-title">Stok Tersedia</span>
+    <p class="stat-value mt-2"><%= stats.stok_tersedia %></p>
+    <span class="stat-label">siap dipinjam</span>
+  </div>
+  <div class="card-tight">
+    <span class="panel-title">Sedang Dipinjam</span>
+    <p class="stat-value mt-2"><%= stats.dipinjam %></p>
+    <span class="stat-label">unit keluar</span>
+  </div>
+  <div class="card-tight">
+    <span class="panel-title"><%= isAdmin ? 'Menunggu Persetujuan' : 'Pinjaman Menunggu' %></span>
+    <p class="stat-value mt-2"><%= stats.menunggu %></p>
+    <span class="stat-label"><%= isAdmin ? 'antrean verifikasi' : 'pengajuan akun ini' %></span>
+  </div>
+</div>
+
+<div class="mt-6 grid gap-6 lg:grid-cols-5">
+  <section class="card lg:col-span-3">
+    <div class="mb-4 flex items-center justify-between gap-2">
+      <h2 class="text-sm font-semibold uppercase tracking-wider text-ink-700">Status Stok Barang</h2>
+      <span class="font-mono text-xs text-muted"><%= alat.length %> item</span>
+    </div>
+    <% if (alat.length === 0) { %>
+      <p class="text-sm text-muted">Belum ada data alat.</p>
+    <% } else { %>
+      <ul class="divide-y divide-line">
+        <% alat.forEach(function(item) { %>
+          <li class="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0">
+            <img src="<%= item.gambar_url || '/images/placeholder.svg' %>" alt="Gambar <%= item.nama %>" class="h-14 w-20 shrink-0 rounded border border-line bg-accent-soft object-cover" loading="lazy" width="80" height="56">
+            <div class="min-w-0 flex-1">
+              <a href="/alat/<%= item.id %>" class="font-semibold text-ink-950 hover:text-accent hover:underline"><%= item.nama %></a>
+              <p class="mt-0.5 text-xs text-muted"><%= item.kategori %><% if (item.deskripsi) { %> · <%= item.deskripsi %><% } %></p>
+            </div>
+            <div class="w-full sm:w-40">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="font-mono font-semibold"><%= item.stok_tersedia %>/<%= item.stok_total %></span>
+                <span class="<%= stockBadgeClass(item) %>"><%= stockLabel(item) %></span>
+              </div>
+              <div class="meter mt-1.5"><span class="meter-fill <%= stockTone(item) %>" style="width: <%= stockPercent(item) %>%"></span></div>
+            </div>
+          </li>
+        <% }); %>
+      </ul>
+    <% } %>
+  </section>
+
+  <div class="grid gap-6 lg:col-span-2">
+    <section class="card">
+      <div class="mb-3 flex items-center justify-between gap-2">
+        <h2 class="text-sm font-semibold uppercase tracking-wider text-ink-700"><%= isAdmin ? 'Peminjaman Terbaru' : 'Pinjaman Saya' %></h2>
+        <a href="/peminjaman" class="text-xs font-semibold text-accent hover:underline">Lihat semua</a>
+      </div>
+      <% if (recentLoans.length === 0) { %>
+        <p class="text-sm text-muted">Belum ada peminjaman.</p>
+      <% } else { %>
+        <ul class="divide-y divide-line">
+          <% recentLoans.forEach(function(loan) { %>
+            <li class="py-2.5 first:pt-0 last:pb-0">
+              <div class="flex items-center justify-between gap-2">
+                <a href="/peminjaman#peminjaman-<%= loan.id %>" class="truncate text-sm font-semibold hover:text-accent">#<%= loan.id %> · <%= loan.nama %></a>
+                <span class="<%= statusClass(loan.status) %>"><%= loan.status %></span>
+              </div>
+              <p class="mt-0.5 text-xs text-muted"><%= loan.alat_nama %> · <%= loan.ruang_lab %> · jam <%= loan.jam_ke %> · <%= loan.jumlah %> unit<% if (loan.nama_kelas) { %> · <%= loan.nama_kelas %><% } %></p>
+            </li>
+          <% }); %>
+        </ul>
+      <% } %>
+    </section>
+
+    <% if (isAdmin) { %>
+      <section class="card">
+        <div class="mb-3 flex items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-ink-700">Umpan Balik Terbaru</h2>
+          <a href="/umpan-balik" class="text-xs font-semibold text-accent hover:underline">Kelola (<%= stats.feedback_baru %> baru)</a>
+        </div>
+        <% if (recentFeedback.length === 0) { %>
+          <p class="text-sm text-muted">Belum ada umpan balik dari pengguna.</p>
+        <% } else { %>
+          <ul class="divide-y divide-line">
+            <% recentFeedback.forEach(function(item) { %>
+              <li class="py-2.5 first:pt-0 last:pb-0">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="truncate text-sm font-semibold"><%= item.alat_nama %></span>
+                  <span class="<%= kondisiClass(item.kondisi) %>"><%= item.kondisi %></span>
+                </div>
+                <p class="mt-0.5 line-clamp-2 text-xs text-muted"><%= item.pesan %></p>
+                <p class="mt-1 text-xs text-muted"><%= item.nama_kelas || 'Admin' %> · <%= formatDateTime(item.created_at) %> · <span class="<%= feedbackStatusClass(item.status) %>"><%= item.status %></span></p>
+              </li>
+            <% }); %>
+          </ul>
+        <% } %>
+      </section>
+    <% } %>
+  </div>
+</div>
+<%- include('partials/footer') %>

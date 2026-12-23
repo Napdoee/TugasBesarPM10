@@ -1,0 +1,67 @@
+<%- include('partials/header') %>
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="panel-title"><%= isAdmin ? 'Manajemen Peminjaman' : 'Akun Kelas' %></p>
+    <h1 class="mt-1 text-2xl font-bold tracking-tight sm:text-3xl"><%= isAdmin ? 'Daftar Peminjaman' : 'Peminjaman Saya' %></h1>
+    <p class="mt-1 max-w-2xl text-sm text-muted"><%= isAdmin ? 'Setujui, tolak, tandai pengembalian, dan evaluasi kelayakan peminjaman.' : 'Riwayat pengajuan peminjaman yang dibuat oleh akun kelas ini. Pengajuan baru dapat dibuat dari katalog.' %></p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <% if (isAdmin) { %>
+      <a href="/laporan" class="btn btn-ghost">Lihat Laporan</a>
+    <% } else { %>
+      <a href="/csr" class="btn btn-primary">Pinjam Alat</a>
+    <% } %>
+  </div>
+</div>
+
+<% if (loans.length === 0) { %>
+  <div class="rounded-lg border border-dashed border-line bg-card p-8 text-center">
+    <p class="text-sm font-semibold">Belum ada peminjaman.</p>
+    <p class="mt-1 text-sm text-muted">Buka katalog untuk mengajukan peminjaman alat.</p>
+    <a href="/csr" class="btn btn-primary mt-4">Buka Katalog</a>
+  </div>
+<% } else { %>
+  <div class="grid gap-4">
+    <% loans.forEach(function(loan) { %>
+      <article id="peminjaman-<%= loan.id %>" class="card-tight">
+        <div class="flex flex-wrap gap-4">
+          <img src="<%= loan.gambar_url || '/images/placeholder.svg' %>" alt="Gambar <%= loan.alat_nama %>" class="h-20 w-28 shrink-0 rounded border border-line bg-accent-soft object-cover" loading="lazy" width="112" height="80">
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-xs text-muted">#<%= loan.id %></span>
+              <span class="<%= statusClass(loan.status) %>"><%= loan.status %></span>
+              <% if (loan.nama_kelas) { %><span class="badge badge-dikembalikan"><%= loan.nama_kelas %></span><% } %>
+            </div>
+            <h2 class="mt-1 text-base font-bold"><a href="/alat/<%= loan.alat_id %>" class="hover:text-accent hover:underline"><%= loan.alat_nama %></a></h2>
+            <p class="mt-1 text-sm font-semibold"><%= loan.nama %> <span class="font-normal text-muted">· NIM <%= loan.nim %></span></p>
+            <p class="mt-1 text-xs text-muted"><%= loan.ruang_lab %> · <%= loan.tanggal %> · jam ke-<%= loan.jam_ke %> · <%= loan.jumlah %> unit · <%= loan.keperluan %></p>
+            <p class="mt-1 break-all text-xs text-muted">Token: <code class="rounded bg-paper px-1.5 py-0.5 font-mono text-[11px] text-ink-700"><%= loan.token %></code> · Diajukan <%= formatDateTime(loan.created_at) %></p>
+          </div>
+        </div>
+        <% if (isAdmin) { %>
+          <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+            <% if (loan.status === 'menunggu') { %>
+              <form method="post" action="/peminjaman/<%= loan.id %>/status" class="m-0">
+                <input type="hidden" name="status" value="disetujui">
+                <button type="submit" class="btn btn-primary btn-small">Setujui</button>
+              </form>
+              <form method="post" action="/peminjaman/<%= loan.id %>/status" class="m-0" data-konfirmasi="Tolak peminjaman #<%= loan.id %>?">
+                <input type="hidden" name="status" value="ditolak">
+                <button type="submit" class="btn btn-danger btn-small">Tolak</button>
+              </form>
+            <% } %>
+            <% if (loan.status === 'disetujui') { %>
+              <form method="post" action="/peminjaman/<%= loan.id %>/status" class="m-0" data-konfirmasi="Tandai peminjaman #<%= loan.id %> sudah dikembalikan?">
+                <input type="hidden" name="status" value="dikembalikan">
+                <button type="submit" class="btn btn-primary btn-small">Tandai Dikembalikan</button>
+              </form>
+            <% } %>
+            <button type="button" class="btn btn-ghost btn-small" data-evaluasi="<%= loan.id %>">Evaluasi AI</button>
+          </div>
+          <div data-evaluasi-hasil="<%= loan.id %>" hidden></div>
+        <% } %>
+      </article>
+    <% }); %>
+  </div>
+<% } %>
+<%- include('partials/footer') %>

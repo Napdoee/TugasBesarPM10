@@ -1,0 +1,50 @@
+<%- include('partials/header') %>
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="panel-title">Laporan Pengguna</p>
+    <h1 class="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Umpan Balik Kondisi Barang</h1>
+    <p class="mt-1 max-w-2xl text-sm text-muted">Laporan dari pengguna tentang kondisi alat setelah digunakan: baik, rusak, atau error. Tandai sudah ditangani setelah dicek.</p>
+  </div>
+  <a href="/umpan-balik" class="btn btn-ghost">Muat Ulang</a>
+</div>
+
+<div class="mb-5 grid gap-4 sm:grid-cols-3">
+  <div class="card-tight"><span class="panel-title">Total Laporan</span><p class="stat-value mt-2"><%= ringkasan.total %></p></div>
+  <div class="card-tight"><span class="panel-title">Baru</span><p class="stat-value mt-2"><%= ringkasan.baru %></p></div>
+  <div class="card-tight"><span class="panel-title">Ditangani</span><p class="stat-value mt-2"><%= ringkasan.ditangani %></p></div>
+</div>
+
+<div class="mb-5 flex flex-wrap gap-2">
+  <a href="/umpan-balik" class="btn btn-small <%= filter === '' ? 'btn-primary' : 'btn-ghost' %>">Semua</a>
+  <a href="/umpan-balik?status=baru" class="btn btn-small <%= filter === 'baru' ? 'btn-primary' : 'btn-ghost' %>">Baru (<%= ringkasan.baru %>)</a>
+  <a href="/umpan-balik?status=ditangani" class="btn btn-small <%= filter === 'ditangani' ? 'btn-primary' : 'btn-ghost' %>">Ditangani (<%= ringkasan.ditangani %>)</a>
+</div>
+
+<% if (daftar.length === 0) { %>
+  <div class="rounded-lg border border-dashed border-line bg-card p-8 text-center text-sm text-muted">Belum ada umpan balik yang sesuai filter.</div>
+<% } else { %>
+  <div class="grid gap-4">
+    <% daftar.forEach(function(item) { %>
+      <article class="card-tight">
+        <div class="flex flex-wrap gap-4">
+          <img src="<%= item.gambar_url || '/images/placeholder.svg' %>" alt="Gambar <%= item.alat_nama %>" class="h-20 w-28 shrink-0 rounded border border-line bg-accent-soft object-cover" loading="lazy" width="112" height="80">
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-xs text-muted">#<%= item.id %></span>
+              <span class="<%= kondisiClass(item.kondisi) %>"><%= item.kondisi %></span>
+              <span class="<%= feedbackStatusClass(item.status) %>"><%= item.status %></span>
+            </div>
+            <h2 class="mt-1 text-base font-bold"><a href="/alat/<%= item.alat_id %>" class="hover:text-accent hover:underline"><%= item.alat_nama %></a></h2>
+            <p class="mt-1 text-sm"><%= item.pesan %></p>
+            <p class="mt-1 text-xs text-muted">Dilaporkan oleh <%= item.nama_kelas || (item.akun_id ? 'Akun kelas' : 'Admin') %> · <%= formatDateTime(item.created_at) %></p>
+            <form method="post" action="/umpan-balik/<%= item.id %>/status" class="mt-3">
+              <input type="hidden" name="status" value="<%= item.status === 'baru' ? 'ditangani' : 'baru' %>">
+              <button type="submit" class="btn <%= item.status === 'baru' ? 'btn-primary' : 'btn-ghost' %> btn-small"><%= item.status === 'baru' ? 'Tandai Ditangani' : 'Tandai Baru' %></button>
+            </form>
+          </div>
+        </div>
+      </article>
+    <% }); %>
+  </div>
+<% } %>
+<%- include('partials/footer') %>

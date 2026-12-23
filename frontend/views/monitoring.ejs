@@ -1,0 +1,52 @@
+<%- include('partials/header') %>
+<div id="monitoring-root" data-ws-url="<%= wsUrl %>">
+  <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="panel-title">WebSocket Monitoring</p>
+      <h1 class="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Monitoring Real-Time</h1>
+      <p class="mt-1 max-w-2xl text-sm text-muted">Antrean peminjaman menunggu dan jumlah klien daring diperbarui otomatis melalui WebSocket.</p>
+    </div>
+    <span id="m-koneksi" class="badge badge-menunggu" data-state="menunggu">Menyambung</span>
+  </div>
+
+  <div class="grid gap-4 sm:grid-cols-3">
+    <div class="card-tight">
+      <span class="panel-title">Klien Daring</span>
+      <p id="m-online" class="stat-value mt-2">0</p>
+    </div>
+    <div class="card-tight">
+      <span class="panel-title">Status Koneksi</span>
+      <p id="m-pesan" class="mt-2 text-sm font-medium text-ink-700">Menghubungkan ke server...</p>
+    </div>
+    <div class="card-tight">
+      <span class="panel-title">Antrean Menunggu</span>
+      <p id="m-antrean-jumlah" class="stat-value mt-2"><%= antrean.length %></p>
+      <span class="stat-label">peminjaman</span>
+    </div>
+  </div>
+
+  <div class="mt-6 grid gap-6 lg:grid-cols-2">
+    <section class="card">
+      <h2 class="text-sm font-semibold uppercase tracking-wider text-ink-700">Antrean Peminjaman Menunggu</h2>
+      <ul id="m-antrean" class="mt-3 divide-y divide-line text-sm">
+        <% if (antrean.length === 0) { %>
+          <li class="kosong py-2 text-muted">Tidak ada peminjaman yang menunggu.</li>
+        <% } else { %>
+          <% antrean.forEach(function(loan) { %>
+            <li class="flex flex-wrap items-baseline justify-between gap-2 py-2">
+              <a href="/peminjaman#peminjaman-<%= loan.id %>" class="font-semibold text-ink-950 hover:text-accent hover:underline">#<%= loan.id %> · <%= loan.nama %></a>
+              <span class="text-xs text-muted"><%= loan.ruang_lab %> · jam <%= loan.jam_ke %> · <%= loan.jumlah %> unit</span>
+            </li>
+          <% }); %>
+        <% } %>
+      </ul>
+    </section>
+    <section class="card">
+      <h2 class="text-sm font-semibold uppercase tracking-wider text-ink-700">Riwayat Peristiwa</h2>
+      <ul id="m-riwayat" class="mt-3 max-h-96 divide-y divide-line overflow-y-auto text-xs">
+        <li class="kosong py-2 text-muted">Belum ada peristiwa.</li>
+      </ul>
+    </section>
+  </div>
+</div>
+<%- include('partials/footer') %>
