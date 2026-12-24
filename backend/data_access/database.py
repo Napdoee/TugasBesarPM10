@@ -5,6 +5,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 from pathlib import Path
 import sqlite3
+import threading
 from typing import Any, Iterator
 
 
@@ -44,6 +45,9 @@ class Database:
             else:
                 conn.execute("COMMIT")
 
+    def close(self) -> None:
+        """SQLite connections are opened per operation; nothing to close."""
+
 
 class PostgresDatabase:
     """PostgreSQL connection factory compatible with Supabase."""
@@ -54,28 +58,45 @@ class PostgresDatabase:
         self,
         dsn: str,
         connect_timeout: int = 10,
+        pool_min_size: int = 1,
+        pool_max_size: int = 5,
     ) -> None:
         self._dsn = dsn
         self._connect_timeout = connect_timeout
+        self._pool_min_size = pool_min_size
+        self._pool_max_size = pool_max_size
+        self._pool: Any = None
+        self._pool_lock = threading.Lock()
 
-    def connect(self) -> Any:
-        import psycopg
-        from psycopg.rows import dict_row
+    def _get_pool(self) -> Any:
+        if self._pool is not None:
+            return self._pool
+        with self._pool_lock:
+            if self._pool is None:
+                from psycopg.rows import dict_row
+                from psycopg_pool import ConnectionPool
 
-        return psycopg.connect(
-            self._dsn,
-            row_factory=dict_row,
-            prepare_threshold=None,
-            connect_timeout=self._connect_timeout,
-        )
+                pool = ConnectionPool(
+                    conninfo=self._dsn,
+                    min_size=self._pool_min_size,
+                    max_size=self._pool_max_size,
+                    kwargs={
+                        "row_factory": dict_row,
+                        "prepare_threshold": None,
+                        "connect_timeout": self._connect_timeout,
+                    },
+                    check=ConnectionPool.check_connection,
+                    name="lab-postgres",
+                    open=False,
+                )
+                pool.open()
+                self._pool = pool
+        return self._pool
 
     @contextmanager
     def connection(self) -> Iterator[Any]:
-        conn = self.connect()
-        try:
+        with self._get_pool().connection() as conn:
             yield conn
-        finally:
-            conn.close()
 
     @contextmanager
     def transaction(self) -> Iterator[Any]:
@@ -87,6 +108,12 @@ class PostgresDatabase:
                 raise
             else:
                 conn.commit()
+
+    def close(self) -> None:
+        with self._pool_lock:
+            pool, self._pool = self._pool, None
+        if pool is not None:
+            pool.close()
 
 
 def create_database(
