@@ -38,8 +38,8 @@ class Alat(BaseModel):
     gambar_url: str = DEFAULT_GAMBAR_URL
 
 
-class LoanInput(BaseModel):
-    """Payload for creating a loan."""
+class LoanBase(BaseModel):
+    """Shared fields for loan requests and responses."""
 
     nim: str = Field(pattern=r"^\d{10}$")
     nama: str = Field(min_length=3)
@@ -52,17 +52,26 @@ class LoanInput(BaseModel):
 
     @field_validator("tanggal")
     @classmethod
-    def validate_tanggal(cls, value: str) -> str:
+    def validate_tanggal_format(cls, value: str) -> str:
         try:
-            parsed = date.fromisoformat(value)
+            date.fromisoformat(value)
         except (TypeError, ValueError) as exc:
             raise ValueError("tanggal must use YYYY-MM-DD format") from exc
-        if parsed < date.today():
+        return value
+
+
+class LoanInput(LoanBase):
+    """Payload for creating a loan."""
+
+    @field_validator("tanggal")
+    @classmethod
+    def validate_tanggal_not_past(cls, value: str) -> str:
+        if date.fromisoformat(value) < date.today():
             raise ValueError("tanggal cannot be in the past")
         return value
 
 
-class Peminjaman(LoanInput):
+class Peminjaman(LoanBase):
     """Loan record returned by the API."""
 
     id: int

@@ -5,6 +5,7 @@
   const elOnline = document.getElementById('m-online');
   const elKoneksi = document.getElementById('m-koneksi');
   const elPesan = document.getElementById('m-pesan');
+  const elTerakhir = document.getElementById('m-terakhir');
   const elAntrean = document.getElementById('m-antrean');
   const elAntreanJumlah = document.getElementById('m-antrean-jumlah');
   const elRiwayat = document.getElementById('m-riwayat');
@@ -119,6 +120,9 @@
     }
     if (elPesan) {
       elPesan.textContent = deskripsiPesan(pesan);
+    }
+    if (elTerakhir) {
+      elTerakhir.textContent = waktuLokal(pesan.timestamp);
     }
     tambahRiwayat(deskripsiPesan(pesan), pesan.timestamp);
     if (pesan.type === 'tick') {

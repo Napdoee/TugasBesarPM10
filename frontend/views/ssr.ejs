@@ -4,8 +4,8 @@
   <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
     <div>
       <p class="panel-title">Server-Side Rendering · Ikhtisar</p>
-      <h1 class="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Dashboard Laboratorium</h1>
-      <p class="mt-1 max-w-2xl text-sm text-muted">Ringkasan inventaris alat, antrean peminjaman, dan laporan kondisi barang dari REST API.</p>
+      <h1 class="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Dasbor Laboratorium</h1>
+      <p class="mt-1 max-w-2xl text-sm text-muted">Ringkasan kondisi inventaris, antrean peminjaman, dan aktivitas laboratorium.</p>
     </div>
     <div class="flex flex-wrap gap-2">
       <a href="/monitoring" class="btn btn-ghost">Monitoring Live</a>
@@ -107,6 +107,29 @@
         <% } %>
       </section>
 
+      <% var lowStock = alat.filter(function(item) { return Number(item.stok_tersedia) === 0 || (Number(item.stok_total) > 0 && Number(item.stok_tersedia) * 5 <= Number(item.stok_total)); }); %>
+      <section class="card">
+        <div class="mb-3 flex items-center justify-between gap-2 border-b border-line pb-3">
+          <h2 class="text-base font-bold text-ink-900">Stok Perlu Perhatian</h2>
+          <span class="badge <%= lowStock.length > 0 ? 'badge-menunggu' : 'badge-disetujui' %>"><%= lowStock.length %> item</span>
+        </div>
+        <% if (lowStock.length === 0) { %>
+          <p class="py-2 text-sm text-muted">Semua stok alat dalam kondisi aman.</p>
+        <% } else { %>
+          <ul class="divide-y divide-line">
+            <% lowStock.forEach(function(item) { %>
+              <li class="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
+                <div class="min-w-0">
+                  <a href="/alat/<%= item.id %>" class="truncate text-sm font-semibold text-ink-900 hover:text-accent hover:underline"><%= item.nama %></a>
+                  <p class="text-xs text-muted"><%= item.kategori %> · sisa <%= item.stok_tersedia %>/<%= item.stok_total %></p>
+                </div>
+                <span class="<%= stockBadgeClass(item) %>"><%= stockLabel(item) %></span>
+              </li>
+            <% }); %>
+          </ul>
+        <% } %>
+      </section>
+
       <section class="card">
         <div class="mb-3 flex items-center justify-between gap-2 border-b border-line pb-3">
           <h2 class="text-base font-bold text-ink-950">Umpan Balik Terbaru</h2>
@@ -143,7 +166,7 @@
         <h1 class="mt-1.5 text-2xl font-bold tracking-tight text-ink-950 sm:text-3xl">Pinjam Alat Laboratorium Lebih Cepat</h1>
         <p class="mt-2 max-w-2xl text-sm text-muted">Cek ketersediaan perangkat secara langsung, ajukan peminjaman untuk jadwal praktikum kelas, dan laporkan kondisi alat setelah digunakan.</p>
         <div class="mt-5 flex flex-wrap gap-3">
-          <a href="/csr" class="btn btn-primary" data-twe-ripple-init>Jelajahi Katalog Alat</a>
+          <a href="/csr" class="btn btn-primary">Jelajahi Katalog Alat</a>
           <a href="/peminjaman" class="btn btn-ghost">Lihat Pinjaman Saya</a>
         </div>
       </div>

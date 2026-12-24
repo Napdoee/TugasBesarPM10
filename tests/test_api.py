@@ -337,6 +337,24 @@ def test_loan_list_newest_first_and_get_by_id(client):
     assert missing.json() == {"detail": "Peminjaman tidak ditemukan."}
 
 
+def test_loan_response_allows_historical_past_tanggal(client, service):
+    created = client.post("/api/peminjaman", json=sample_loan()).json()
+    past_date = (date.today() - timedelta(days=2)).isoformat()
+    repo = service._repository
+    with repo._database.transaction() as conn:
+        repo._execute(
+            conn,
+            "UPDATE peminjaman SET tanggal = ? WHERE id = ?",
+            (past_date, created["id"]),
+        )
+    listed = client.get("/api/peminjaman")
+    assert listed.status_code == 200
+    assert listed.json()[0]["tanggal"] == past_date
+    single = client.get(f"/api/peminjaman/{created['id']}")
+    assert single.status_code == 200
+    assert single.json()["tanggal"] == past_date
+
+
 def test_status_transitions_approve_reject_return(client):
     loan = client.post("/api/peminjaman", json=sample_loan(jumlah=2)).json()
     assert client.get("/api/alat/1").json()["stok_tersedia"] == 8

@@ -52,12 +52,6 @@ app.use(
     maxAge: process.env.NODE_ENV === 'production' ? '7d' : 0,
   })
 );
-app.use(
-  '/vendor/tw-elements',
-  express.static(path.join(__dirname, '..', 'node_modules', 'tw-elements'), {
-    maxAge: process.env.NODE_ENV === 'production' ? '7d' : 0,
-  })
-);
 app.use(cookieParser());
 
 function wrap(fn) {
@@ -273,6 +267,7 @@ app.use((req, res, next) => {
   res.locals.user = null;
   res.locals.token = null;
   res.locals.pageScript = null;
+  res.locals.pendingLoanCount = 0;
   res.locals.formatDateTime = formatDateTime;
   res.locals.statusClass = statusClass;
   res.locals.kondisiClass = kondisiClass;
@@ -314,6 +309,14 @@ const loadUser = wrap(async (req, res, next) => {
   if (result.ok && result.data && result.data.id) {
     res.locals.user = result.data;
     res.locals.token = token;
+    if (result.data.role === 'admin' && (req.method === 'GET' || req.method === 'HEAD')) {
+      const loans = await apiFetch(token, '/api/peminjaman');
+      if (loans.ok && Array.isArray(loans.data)) {
+        res.locals.pendingLoanCount = loans.data.filter(
+          (loan) => loan.status === 'menunggu'
+        ).length;
+      }
+    }
   } else if (result.status === 401 || result.status === 403) {
     res.clearCookie(COOKIE_NAME, COOKIE_CLEAR_OPTIONS);
   }

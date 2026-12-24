@@ -32,12 +32,18 @@
     <% } else { %>
       <div class="mt-3 overflow-x-auto">
         <table class="table-base">
-          <thead><tr><th>Status</th><th class="text-right">Jumlah</th></tr></thead>
+          <thead><tr><th>Status</th><th>Distribusi</th><th class="text-right">Jumlah</th></tr></thead>
           <tbody>
+            <% var maxStatus = Math.max(1, summary.total_requests || 1); %>
             <% statusCodes.forEach(function(code) { %>
+              <% var count = Number(summary.by_status[code]) || 0; %>
+              <% var pct = Math.min(100, Math.round((count * 100) / maxStatus)); %>
               <tr>
-                <td><span class="font-mono font-semibold text-ink-950"><%= code %></span></td>
-                <td class="text-right font-mono"><%= summary.by_status[code] %></td>
+                <td><span class="font-mono font-semibold text-ink-900"><%= code %></span></td>
+                <td class="w-full min-w-[120px] align-middle">
+                  <div class="meter"><span class="meter-fill <%= String(code).startsWith('2') ? 'bg-accent' : (String(code).startsWith('4') ? 'bg-amber-600' : 'bg-red-ink') %>" style="width: <%= pct %>%"></span></div>
+                </td>
+                <td class="text-right font-mono tabular-nums"><%= count %></td>
               </tr>
             <% }); %>
           </tbody>

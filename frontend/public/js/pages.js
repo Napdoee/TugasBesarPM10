@@ -41,7 +41,14 @@
         typeof data.similarity_score === 'number'
           ? data.similarity_score.toFixed(2)
           : '-';
+      const isFallback = String(data.source || '').toLowerCase().includes('fallback');
+      const modeBadge = document.createElement('span');
+      modeBadge.className = isFallback
+        ? 'badge badge-menunggu ml-1'
+        : 'badge badge-disetujui ml-1';
+      modeBadge.textContent = isFallback ? 'Fallback' : 'Evaluator';
       score.textContent = `Skor kemiripan: ${similarity} · Sumber: ${data.source || '-'}`;
+      score.appendChild(modeBadge);
       box.appendChild(score);
 
       if (data.notes) {

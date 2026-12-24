@@ -1,17 +1,6 @@
 'use strict';
 
 document.addEventListener('DOMContentLoaded', () => {
-  if (window.twe && typeof window.twe.initTWE === 'function') {
-    const { Collapse, Ripple, Dropdown, Modal, Tooltip } = window.twe;
-    const components = {};
-    if (Collapse) components.Collapse = Collapse;
-    if (Ripple) components.Ripple = Ripple;
-    if (Dropdown) components.Dropdown = Dropdown;
-    if (Modal) components.Modal = Modal;
-    if (Tooltip) components.Tooltip = Tooltip;
-    window.twe.initTWE(components, { allowReinits: true });
-  }
-
   const drawer = document.getElementById('admin-sidebar');
   const backdrop = document.getElementById('admin-backdrop');
   const openBtn = document.getElementById('admin-drawer-open');
@@ -38,6 +27,15 @@ document.addEventListener('DOMContentLoaded', () => {
       if (e.key === 'Escape' && drawer.getAttribute('data-open') === 'true') {
         closeDrawer();
       }
+    });
+  }
+
+  const navToggle = document.getElementById('kelas-nav-toggle');
+  const navMenu = document.getElementById('navbarKelas');
+  if (navToggle && navMenu) {
+    navToggle.addEventListener('click', () => {
+      const hidden = navMenu.classList.toggle('hidden');
+      navToggle.setAttribute('aria-expanded', hidden ? 'false' : 'true');
     });
   }
 });
