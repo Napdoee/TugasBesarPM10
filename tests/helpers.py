@@ -3,6 +3,11 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
+from typing import Any
+
+ADMIN_USERNAME = "admin"
+ADMIN_PASSWORD = "admin123"
+TEST_SECRET = "test-secret-token"
 
 
 def next_weekday(target_weekday: int) -> str:
@@ -25,3 +30,19 @@ def sample_loan(**overrides: object) -> dict[str, object]:
     }
     payload.update(overrides)
     return payload
+
+
+def login_token(client: Any, username: str, password: str) -> str:
+    """Sign in through the public API and return the bearer token."""
+    response = client.post(
+        "/api/auth/login", json={"username": username, "password": password}
+    )
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["token_type"] == "bearer"
+    return data["token"]
+
+
+def bearer(token: str) -> dict[str, str]:
+    """Build an Authorization header dictionary."""
+    return {"Authorization": f"Bearer {token}"}

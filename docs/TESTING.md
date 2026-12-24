@@ -1,28 +1,27 @@
 # Testing and definition of done
 
 ## Backend (A)
-- `python -m pytest -q` passes.
-- On port 8010: /health 200; valid loan 201; nim "123" 422; too many items 409;
-  unknown tool 404; /api/logs/summary 200.
-- `.env` is ignored by Git; `SECRET_TOKEN` is read with python-dotenv and never printed.
-- `python -m backend.business_logic.solid.demo` demonstrates SRP, OCP, LSP, ISP,
-  DIP, polymorphism and constructor injection in Python.
+- `.venv\Scripts\python.exe -m pytest -q` passes (SQLite suite: **110 passed, 5 skipped** when `TEST_DATABASE_URL` is unset).
+- With `TEST_DATABASE_URL` pointing to PostgreSQL 17+, `tests/test_postgres.py` passes (**5 passed**).
+- Live backend smoke on port 8010: `/health` 200; `/api/auth/login` 200; unauthenticated `/api/alat` 401; `kelas` role on admin endpoints 403; valid loan 201; NIM `"123"` 422; too many items 409; unknown tool 404; `/api/logs/summary` 200 (admin).
+- `.env` is ignored by Git; `SECRET_TOKEN` and `DATABASE_URL` are read with `python-dotenv` and never printed.
+- `.venv\Scripts\python.exe -m backend.business_logic.solid.demo` demonstrates SRP, OCP, LSP, ISP, DIP, polymorphism, and constructor injection in Python.
 
 ## Frontend (B)
-- `python -m pytest -q tests/test_rendering.py` passes.
-- On port 8011 every page returns 200.
-- The app runs locally with uvicorn and local SQLite; Docker is not required.
+- `cd frontend && npm run build:css` compiles `frontend/public/styles.css` cleanly.
+- `tests/test_rendering.py` passes (checks `frontend/views/` and `frontend/public/js/` structure plus backend API contract).
+- Live Express frontend on port 3010 (proxying to backend 8010):
+  - `/login` 200; unauthenticated pages redirect 302 to `/login`.
+  - Authenticated `admin` can access `/`, `/alat`, `/alat/:id`, `/peminjaman`, `/umpan-balik`, `/akun`, `/monitoring`, `/logs`, `/csr`, `/ssr`.
+  - Authenticated `kelas` can access `/`, `/alat`, `/alat/:id`, `/peminjaman`, `/umpan-balik`, `/csr`, `/ssr`, and receives 403 on `/akun`, `/monitoring`, `/logs`.
+  - Every catalog item displays an image (`gambar_url` or `/images/placeholder.svg`).
 
-## Integration check (both, after merging backend then frontend)
-1. `python -m pytest -q`
-2. `uvicorn backend.main:app --port 8000`
-3. In the browser: create a tool, submit a loan, approve, return; stock is restored.
-4. Submit a loan with a bad NIM: an Indonesian error appears.
-5. "Evaluasi AI" shows grade, score and source.
-6. Two tabs on /monitoring: online 2, tick every 5 s; restart the server and both reconnect.
-7. Record Lighthouse results (Fast 3G, `/csr` vs `/ssr`, FCP and LCP table) in README.
-8. `git status` is clean; no .env or *.db tracked. Tag `v1.0.0`.
-
-## Screenshots for the report
-Dashboard, catalog, form validation error, AI result, monitoring with 2 clients,
-log summary, Lighthouse CSR vs SSR, SOLID demo output, Swagger /docs, git graph.
+## Integration check
+1. `.venv\Scripts\python.exe -m pytest -q`
+2. Start backend (`uvicorn backend.main:app --port 8010`) and frontend (`node frontend/src/server.js` on port `3010`).
+3. Log in as `admin`, create a tool (with image), create a shared class account, log in as `kelas`, submit a loan and condition feedback.
+4. Log back in as `admin`: approve, return (stock restored), mark feedback `ditangani`, run "Evaluasi AI" (grade, score, source).
+5. Submit a loan with a bad NIM: an Indonesian error appears.
+6. Two tabs on `/monitoring` (admin): online `2`, tick every 5 s; restart backend and both reconnect.
+7. Record Lighthouse 12.8.2 results (Fast 3G, `/csr` vs `/ssr`, score, FCP, LCP, CLS) in `docs/LIGHTHOUSE.md` and `README.md`.
+8. Delete temporary/local `*.db` files, verify `git status` excludes `.env`, `*.db`, `logs/`, `.venv/`, `frontend/node_modules/`. Tag `v1.0.0`.

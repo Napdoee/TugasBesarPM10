@@ -118,6 +118,8 @@ def test_middleware_logs_503_responses(client, monkeypatch, tmp_path):
     response = client.get("/health")
     assert response.status_code == 503
 
+    # Restore the real test database so the admin-authenticated summary can load.
+    monkeypatch.setenv("LAB_DB_PATH", str(tmp_path / "test.db"))
     data = client.get("/api/logs/summary").json()
     assert data["total_requests"] == 1
     assert data["by_status"] == {"503": 1}
@@ -127,8 +129,9 @@ def test_middleware_logs_503_responses(client, monkeypatch, tmp_path):
 def test_websocket_connections_are_not_logged(client):
     tracker = dependencies.get_log_tracker()
     tracker.clear()
+    token = client.headers["Authorization"].split(" ", 1)[1]
 
-    with client.websocket_connect("/ws") as websocket:
+    with client.websocket_connect(f"/ws?token={token}") as websocket:
         assert websocket.receive_json()["type"] == "welcome"
         assert websocket.receive_json()["type"] == "online"
         data = client.get("/api/logs/summary").json()

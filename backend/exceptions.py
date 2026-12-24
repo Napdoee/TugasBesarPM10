@@ -59,3 +59,62 @@ class ToolInUseError(DomainError):
         message: str = "Alat tidak dapat dihapus karena masih digunakan dalam peminjaman.",
     ) -> None:
         super().__init__(message)
+
+
+class AuthenticationError(DomainError):
+    """Raised when a request has no valid session token."""
+
+    def __init__(self, message: str = "Sesi tidak valid atau sudah berakhir.") -> None:
+        super().__init__(message)
+
+
+class InvalidCredentialsError(DomainError):
+    """Raised when login credentials do not match."""
+
+    def __init__(self, message: str = "Username atau password salah.") -> None:
+        super().__init__(message)
+
+
+class AuthorizationError(DomainError):
+    """Raised when an authenticated account lacks permission."""
+
+    def __init__(self, message: str = "Akses ditolak. Fitur ini hanya untuk admin.") -> None:
+        super().__init__(message)
+
+
+class AccountNotFoundError(DomainError):
+    """Raised when an account id does not exist."""
+
+    def __init__(self, message: str = "Akun tidak ditemukan.") -> None:
+        super().__init__(message)
+
+
+class DuplicateAccountError(DomainError):
+    """Raised when a username or class name is already registered."""
+
+    def __init__(
+        self,
+        message: str = "Username atau akun kelas tersebut sudah terdaftar.",
+    ) -> None:
+        super().__init__(message)
+
+
+class InvalidAccountError(DomainError):
+    """Raised when an admin tries to manage an invalid account."""
+
+    def __init__(self, message: str = "Akun tidak dapat diubah.") -> None:
+        super().__init__(message)
+
+
+class FeedbackNotFoundError(DomainError):
+    """Raised when feedback id does not exist."""
+
+    def __init__(self, message: str = "Umpan balik tidak ditemukan.") -> None:
+        super().__init__(message)
+
+
+class InvalidFeedbackError(DomainError):
+    """Raised when feedback payload or status is invalid."""
+
+    def __init__(self, message: str = "Data umpan balik tidak valid.") -> None:
+        super().__init__(message)

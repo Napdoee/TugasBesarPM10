@@ -34,6 +34,8 @@ def test_seed_is_exact_and_idempotent(service, tmp_path):
     assert all(item["stok_tersedia"] == item["stok_total"] for item in alat)
     assert alat[0]["kategori"] == "Laptop"
     assert alat[0]["deskripsi"] == "Laptop untuk praktikum pemrograman."
+    assert alat[0]["gambar_url"] == "/images/laptop.svg"
+    assert all(item["gambar_url"].startswith("/images/") for item in alat)
 
     db = Database(tmp_path / "service.db")
     with db.transaction() as conn:
@@ -63,6 +65,33 @@ def test_foreign_keys_enabled_columns_and_check_constraints(service, tmp_path):
             "stok_total",
             "stok_tersedia",
             "deskripsi",
+            "gambar_url",
+        }
+        loan_columns = {
+            row["name"] for row in conn.execute("PRAGMA table_info(peminjaman)")
+        }
+        assert {"akun_id", "nama_kelas"} <= loan_columns
+        akun_columns = {row["name"] for row in conn.execute("PRAGMA table_info(akun)")}
+        assert akun_columns == {
+            "id",
+            "username",
+            "password_hash",
+            "role",
+            "nama_kelas",
+            "created_at",
+        }
+        feedback_columns = {
+            row["name"] for row in conn.execute("PRAGMA table_info(umpan_balik)")
+        }
+        assert feedback_columns == {
+            "id",
+            "alat_id",
+            "akun_id",
+            "nama_kelas",
+            "kondisi",
+            "pesan",
+            "status",
+            "created_at",
         }
         with pytest.raises(sqlite3.IntegrityError):
             conn.execute(

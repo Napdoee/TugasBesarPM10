@@ -19,6 +19,8 @@ def test_load_settings_reads_environment(monkeypatch, tmp_path):
     monkeypatch.setenv("APP_PORT", "9123")
     monkeypatch.setenv("LAB_DB_PATH", str(db_file))
     monkeypatch.setenv("SECRET_TOKEN", "rahasia-uji-coba")
+    monkeypatch.setenv("ADMIN_USERNAME", "admin_uji")
+    monkeypatch.setenv("ADMIN_PASSWORD", "password-uji-rahasia")
 
     settings = load_settings()
 
@@ -26,11 +28,25 @@ def test_load_settings_reads_environment(monkeypatch, tmp_path):
     assert settings.app_port == 9123
     assert settings.lab_db_path == db_file
     assert settings.secret_token == "rahasia-uji-coba"
+    assert settings.admin_username == "admin_uji"
+    assert settings.admin_password == "password-uji-rahasia"
     assert settings.APP_HOST == "0.0.0.0"
     assert settings.APP_PORT == 9123
     assert settings.LAB_DB_PATH == db_file
+    assert settings.ADMIN_USERNAME == "admin_uji"
+    assert settings.ADMIN_PASSWORD == "password-uji-rahasia"
     assert "rahasia-uji-coba" not in repr(settings)
     assert "rahasia-uji-coba" not in str(settings)
+    assert "password-uji-rahasia" not in repr(settings)
+    assert "password-uji-rahasia" not in str(settings)
+
+
+def test_load_settings_admin_defaults(monkeypatch):
+    monkeypatch.delenv("ADMIN_USERNAME", raising=False)
+    monkeypatch.delenv("ADMIN_PASSWORD", raising=False)
+    settings = load_settings()
+    assert settings.admin_username == "admin"
+    assert settings.admin_password == "admin123"
 
 
 def test_relative_db_path_resolves_from_repository_root(monkeypatch):
@@ -48,6 +64,8 @@ def test_config_module_exposes_contract_names():
     assert isinstance(config.LAB_DB_PATH, Path)
     assert isinstance(config.SECRET_TOKEN, str)
     assert isinstance(config.DATABASE_URL, str)
+    assert isinstance(config.ADMIN_USERNAME, str)
+    assert isinstance(config.ADMIN_PASSWORD, str)
 
 
 def test_database_url_loaded_normalized_and_hidden_from_repr(monkeypatch):

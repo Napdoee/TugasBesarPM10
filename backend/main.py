@@ -1,21 +1,27 @@
-"""FastAPI application entry point."""
+"""FastAPI application entry point (REST API and WebSocket backend only)."""
 
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
-from pathlib import Path
 from typing import Any, AsyncIterator
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
 
 from backend import dependencies
 from backend.api.routes import router as api_router
 from backend.audit_log.middleware import AuditLogMiddleware
 from backend.exceptions import (
+    AccountNotFoundError,
+    AuthenticationError,
+    AuthorizationError,
     DomainError,
+    DuplicateAccountError,
+    FeedbackNotFoundError,
     InsufficientStockError,
+    InvalidAccountError,
+    InvalidCredentialsError,
+    InvalidFeedbackError,
     InvalidStatusError,
     InvalidStockError,
     InvalidToolNameError,
@@ -26,17 +32,22 @@ from backend.exceptions import (
 from backend.presentation.routes import router as presentation_router
 from backend.websocket.routes import router as ws_router
 
-BASE_DIR = Path(__file__).resolve().parent
-STATIC_DIR = BASE_DIR / "static"
-
 DOMAIN_ERROR_STATUS: dict[type[DomainError], int] = {
     InvalidToolNameError: 422,
     InvalidStockError: 422,
+    InvalidAccountError: 422,
+    InvalidFeedbackError: 422,
     ToolNotFoundError: 404,
     LoanNotFoundError: 404,
+    AccountNotFoundError: 404,
+    FeedbackNotFoundError: 404,
     InsufficientStockError: 409,
     InvalidStatusError: 409,
     ToolInUseError: 409,
+    DuplicateAccountError: 409,
+    AuthenticationError: 401,
+    InvalidCredentialsError: 401,
+    AuthorizationError: 403,
 }
 
 
@@ -55,7 +66,6 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
-app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 app.add_middleware(
     AuditLogMiddleware, tracker=dependencies.get_log_tracker()
 )

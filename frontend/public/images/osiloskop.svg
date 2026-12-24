@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img" aria-label="Osiloskop Digital">
+  <rect width="320" height="200" fill="#d8ece9"/>
+  <circle cx="38" cy="38" r="42" fill="#c4e0dc"/>
+  <circle cx="282" cy="174" r="36" fill="#c4e0dc"/>
+  <rect x="42" y="28" width="232" height="144" rx="14" fill="#1d2328"/>
+  <rect x="60" y="46" width="142" height="90" rx="4" fill="#f7f6f2"/>
+  <g stroke="#dcd8d0" stroke-width="1">
+    <path d="M60 68 H202 M60 90 H202 M60 112 H202"/>
+    <path d="M88 46 V136 M116 46 V136 M144 46 V136 M172 46 V136"/>
+  </g>
+  <path d="M62 96 C74 60 84 60 96 96 S118 126 130 92 S154 66 166 100 S188 112 200 88" fill="none" stroke="#0f766e" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="235" cy="70" r="11" fill="#a16207"/>
+  <path d="M235 70 L235 61" stroke="#fdf1d7" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="235" cy="106" r="11" fill="#0f766e"/>
+  <path d="M235 106 L243 101" stroke="#d8ece9" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="235" cy="140" r="8" fill="#4a555e"/>
+  <rect x="68" y="146" width="36" height="8" rx="4" fill="#4a555e"/>
+  <rect x="112" y="146" width="36" height="8" rx="4" fill="#4a555e"/>
+  <rect x="156" y="146" width="36" height="8" rx="4" fill="#4a555e"/>
+  <rect x="54" y="172" width="30" height="8" rx="4" fill="#14181b"/>
+  <rect x="232" y="172" width="30" height="8" rx="4" fill="#14181b"/>
+</svg>

@@ -1,71 +1,88 @@
 # Sistem Pengelolaan Laboratorium Komputer
 
-A FastAPI application for managing laboratory equipment loans: one place to see
-the tool catalog, submit and validate loan requests, watch the approval queue,
-and review activity. Students browse the catalog and submit requests; the lab
-assistant manages tools, approves or rejects and returns loans, watches the
-queue in real time, and reads the request log. The application runs locally
-with `uvicorn` against a local SQLite file; there is no Docker, no external
-service, and no login.
+A two-server web application for managing computer laboratory equipment loans,
+role-based access control, tool condition feedback, and real-time monitoring:
 
-Feature list:
+- **Backend (`backend/`)**: Python FastAPI JSON REST API + WebSocket server with
+  layered architecture, SQLite fallback (`LAB_DB_PATH`) or PostgreSQL/Supabase
+  (`DATABASE_URL`), PBKDF2-SHA256 + HMAC-SHA256 bearer auth, AI eligibility
+  evaluation with retry/fallback, and in-memory HTTP audit logging.
+- **Frontend (`frontend/`)**: Node.js Express + EJS + Tailwind CSS v4 server
+  that stores the session token in an HttpOnly `lab_token` cookie, proxies
+  `/api/*` requests to `BACKEND_URL`, and renders all Indonesian UI pages
+  including `/ssr` and `/csr`.
 
-- Tool catalog CRUD with Indonesian validation messages.
-- Loan requests with a token, atomic stock reservation, and a status lifecycle
-  (`menunggu` → `disetujui` / `ditolak`, `disetujui` → `dikembalikan`).
-- Eligibility evaluation returning grade, score, notes, and source.
-- Resilient evaluator: timeout, retry with exponential backoff, labelled
-  fallback.
-- Live monitoring over WebSocket with an online counter and a queue that
-  refreshes every 5 s.
-- In-memory activity log summarised by status code, endpoint, and unique IP.
-- A CSR and an SSR page rendering the same catalog, compared with Lighthouse.
+Both servers are decoupled so they can run locally or deploy as separate
+Railway services.
+
+## Fitur Utama
+
+- **Authentication & RBAC**:
+  - `admin` (lab assistant): full access to tool CRUD, class account
+    management, loan approval/rejection/return, AI evaluation, condition
+    feedback handling, live WebSocket monitoring, and HTTP log summary.
+  - `kelas` (one shared account per class): view tool catalog with images and
+    live stock, submit loan requests, view own class loans, and submit tool
+    condition feedback.
+- **Tool Catalog & Images**: CRUD with Indonesian validation messages; every tool
+  displays an image (`gambar_url` or `/images/placeholder.svg`).
+- **Loan Lifecycle**: atomic stock reservation on creation (`menunggu` ->
+  `disetujui` / `ditolak`, `disetujui` -> `dikembalikan`) with `uuid4().hex`
+  token.
+- **Condition Feedback (`umpan_balik`)**: classes report tool condition
+  (`baik`, `rusak`, `error`) and admins mark reports `ditangani`.
+- **AI Evaluator & Resilience**: `MockAIEvaluator` behind `IAIEvaluator` with
+  `RetryFallbackEvaluator` (1 initial + 3 retries, 0.2/0.4/0.8 s exponential
+  backoff, 2 s timeout, JSONL logging to `logs/application.json`, labelled
+  fallback).
+- **Live Monitoring (`WS /ws?token=`)**: admin-only WebSocket with online
+  counter, 5 s `tick` updates, `ping`/`pong`, and exponential reconnect backoff.
+- **Audit Log (`/api/logs/summary`)**: immutable `LogEntry` namedtuple tracker
+  summarizing HTTP requests by status code, endpoints, and unique IPs.
+- **CSR vs SSR Comparison (`/csr` vs `/ssr`)**: same catalog and images,
+  measured with Chrome Lighthouse 12.8.2 under mobile Fast 3G throttling.
 
 ## Arsitektur
 
 ```mermaid
 flowchart TD
-    subgraph presentasi["Presentasi"]
-        pages["backend/presentation/routes.py<br/>halaman HTML"]
-        rest["backend/api/routes.py<br/>router REST"]
-        ws["backend/websocket/routes.py<br/>WS /ws"]
-        audit["AuditLogMiddleware<br/>backend/audit_log/middleware.py"]
+    browser["Browser (EJS / Tailwind / Vanilla JS)"]
+    subgraph fe["Frontend Server (Node.js + Express, port 3000)"]
+        express["frontend/src/server.js<br/>HttpOnly lab_token cookie + /api/* proxy"]
+        views["frontend/views/*.ejs<br/>/login, /, /alat, /peminjaman, /umpan-balik, /akun, /monitoring, /logs, /csr, /ssr"]
+        fejs["frontend/public/js/<br/>csr.js, monitoring.js, pages.js, confirm.js"]
     end
-    subgraph logika["Business logic"]
+    subgraph be["Backend Server (FastAPI + Uvicorn, port 8000)"]
+        api["backend/api/routes.py<br/>REST API + RBAC"]
+        ws["backend/websocket/routes.py<br/>WS /ws?token= (admin)"]
+        audit["AuditLogMiddleware<br/>backend/audit_log/middleware.py"]
+        auth["AuthService<br/>backend/business_logic/auth_service.py"]
         service["LabServiceImpl<br/>backend/business_logic/service.py"]
         retry["RetryFallbackEvaluator<br/>backend/retry_fallback/resilient.py"]
-        solid["Modul SOLID<br/>backend/business_logic/solid/"]
+        repo["LabRepository<br/>backend/data_access/repository.py"]
+        db["Database (SQLite / PostgreSQL)"]
     end
-    subgraph akses["Data access"]
-        repo["SqliteLabRepository<br/>backend/data_access/repository.py"]
-        db["Database sqlite3<br/>backend/data_access/database.py"]
-    end
-    tracker["MemoryLogTracker<br/>backend/audit_log/tracker.py"]
-    mock["MockAIEvaluator<br/>backend/ai_evaluator/mock.py"]
-    wiring["backend/dependencies.py<br/>get_lab_service / get_log_tracker / get_connection_manager"]
 
-    pages -->|"Depends"| service
-    rest -->|"Depends"| service
+    browser --> express
+    express --> views
+    browser --> fejs
+    fejs -->|"fetch /api/* (via Express proxy)"| express
+    fejs -->|"WS /ws?token="| ws
+    express -->|"HTTP + Bearer token"| api
+    api --> auth
+    api --> service
+    ws --> auth
     ws --> service
-    audit --> tracker
-    wiring -.->|"constructor injection"| service
-    wiring -.->|"constructor injection"| tracker
-    wiring -.->|"constructor injection"| ws
+    audit -->|"HTTP only"| api
     service --> retry
-    retry --> mock
     service --> repo
+    auth --> repo
     repo --> db
-    solid -.->|"pola yang sama"| service
 ```
 
-Layering rule: `presentation -> business_logic -> data_access`. Routes contain
-no SQL and no business rules; the service depends only on `abc.ABC`
-interfaces (`LabService`, `ILabRepository`, `IAIEvaluator`, `ILogTracker`),
-and every collaborator is passed in through a constructor.
-
-Wiring lives only in `backend/dependencies.py`, which exposes
-`get_lab_service()`, `get_log_tracker()`, and `get_connection_manager()`.
-Routes reach them with FastAPI `Depends`. See `docs/ADR-001.md`.
+Layering rule: `api / websocket -> business_logic -> data_access`. Routes contain
+no SQL and no business rules; services depend on `abc.ABC` interfaces injected
+via constructors in `backend/dependencies.py`. See `docs/ADR-001.md`.
 
 ## Struktur Proyek
 
@@ -73,269 +90,182 @@ Routes reach them with FastAPI `Depends`. See `docs/ADR-001.md`.
 .
 ├── .env.example
 ├── .gitignore
-├── AGENTS.md
-├── CLAUDE.md
 ├── PANDUAN-TIM.md
 ├── README.md
 ├── requirements.txt
 ├── backend/
-│   ├── __init__.py
 │   ├── config.py
 │   ├── dependencies.py
 │   ├── exceptions.py
-│   ├── utils.py
+│   ├── main.py
+│   ├── security.py
 │   ├── ai_evaluator/
-│   │   ├── __init__.py
-│   │   ├── fallback.py
-│   │   ├── interfaces.py
-│   │   ├── mock.py
-│   │   └── schemas.py
 │   ├── api/
-│   │   ├── __init__.py
-│   │   ├── routes.py
-│   │   └── schemas.py
 │   ├── audit_log/
-│   │   ├── __init__.py
-│   │   ├── interfaces.py
-│   │   ├── middleware.py
-│   │   ├── models.py
-│   │   ├── stub.py
-│   │   └── tracker.py
 │   ├── business_logic/
-│   │   ├── __init__.py
+│   │   ├── auth_service.py
 │   │   ├── interfaces.py
 │   │   ├── service.py
-│   │   ├── stub.py
-│   │   └── solid/
-│   │       ├── __init__.py
-│   │       ├── demo.py
-│   │       ├── interfaces.py
-│   │       ├── printer.py
-│   │       ├── processor.py
-│   │       └── storage.py
-│   ├── data/
-│   │   └── lab.db            # SQLite file, created on first run, gitignored
+│   │   └── solid/            # Python SOLID demo (SRP, OCP, LSP, ISP, DIP)
+│   ├── data/                 # SQLite *.db (gitignored)
 │   ├── data_access/
-│   │   ├── __init__.py
-│   │   ├── database.py
-│   │   ├── interfaces.py
-│   │   ├── repository.py
-│   │   └── schema.py
-│   ├── presentation/
-│   │   ├── __init__.py
-│   │   └── routes.py
+│   ├── presentation/         # Minimal stub router
 │   ├── retry_fallback/
-│   │   ├── __init__.py
-│   │   ├── jsonl_logger.py
-│   │   └── resilient.py
-│   ├── static/
-│   │   ├── app.js
-│   │   ├── fonts/
-│   │   └── style.css
-│   ├── templates/
-│   │   ├── alat.html
-│   │   ├── alat_detail.html
-│   │   ├── base.html
-│   │   ├── csr.html
-│   │   ├── error.html
-│   │   ├── index.html
-│   │   ├── logs.html
-│   │   ├── monitoring.html
-│   │   ├── peminjaman.html
-│   │   ├── ssr.html
-│   │   └── partials/
-│   │       ├── katalog_tabel.html
-│   │       └── macros.html
 │   └── websocket/
-│       ├── __init__.py
-│       ├── manager.py
-│       └── routes.py
+├── frontend/
+│   ├── package.json
+│   ├── tailwind.config.js
+│   ├── src/
+│   │   └── server.js
+│   ├── views/
+│   │   ├── partials/         # header.ejs, footer.ejs
+│   │   ├── login.ejs, index.ejs, alat.ejs, alat_detail.ejs
+│   │   ├── peminjaman.ejs, umpan_balik.ejs, akun.ejs
+│   │   ├── monitoring.ejs, logs.ejs, csr.ejs, ssr.ejs, error.ejs
+│   └── public/
+│       ├── styles.css        # Compiled Tailwind CSS v4
+│       ├── fonts/
+│       ├── images/           # Tool SVGs + placeholder.svg
+│       └── js/               # csr.js, monitoring.js, pages.js, confirm.js
 ├── docs/
-│   ├── ADR-001.md
-│   ├── ADR-002.md
-│   ├── ADR-003.md
-│   ├── ADR-004.md
+│   ├── ADR-001.md .. ADR-004.md
 │   ├── CONTRACT.md
 │   ├── ERD.md
 │   ├── LIGHTHOUSE.md
-│   ├── PHASE0.md
 │   ├── PRD.md
 │   ├── PROMPT_A.md
 │   ├── PROMPT_B.md
 │   └── TESTING.md
 └── tests/
-    ├── __init__.py
-    ├── conftest.py
-    ├── helpers.py
-    ├── test_api.py
-    ├── test_audit_log.py
-    ├── test_config.py
-    ├── test_data_access.py
-    ├── test_evaluator_retry.py
-    ├── test_rendering.py
-    ├── test_solid.py
-    └── test_websocket.py
 ```
 
 ## Menjalankan Secara Lokal
 
-Docker is **not** required, and there is **no external service**: the
-application uses a local SQLite file (`backend/data/lab.db` by default).
+Docker is **not** required. Run the FastAPI backend and Express frontend in two
+terminals:
 
 ```bash
+# 1. Backend setup (Python 3.11+)
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 cp .env.example .env
 uvicorn backend.main:app --reload --port 8000
+
+# 2. Frontend setup (Node.js 22+)
+cd frontend
+npm install
+npm run build:css
+BACKEND_URL=http://127.0.0.1:8000 FRONTEND_PORT=3000 node src/server.js
 ```
 
+Default admin credentials on first run (from `.env.example`): `admin` /
+`admin123` (configurable via `ADMIN_USERNAME` and `ADMIN_PASSWORD`).
+Open <http://127.0.0.1:3000/login>. Backend health check is at
+<http://127.0.0.1:8000/health> and Swagger docs at <http://127.0.0.1:8000/docs>.
+
 Notes on `.env`:
-
-- `.env` is gitignored and must never be committed; only `.env.example` is
-  tracked.
-- `SECRET_TOKEN` is read by `backend/config.py` with `python-dotenv` and is
-  never printed, logged, or returned by any endpoint.
-- `APP_HOST=127.0.0.1`, `APP_PORT=8000`, `LAB_DB_PATH=backend/data/lab.db`;
-  relative paths resolve from the repository root.
-
-Health check: <http://127.0.0.1:8000/health> returns
-`{"status":"ok","dependencies":{"db":"ok"}}` (503 with `"db":"error"` when the
-database is unreachable). API documentation is at `/docs`.
+- `.env` is gitignored and must never be committed.
+- `SECRET_TOKEN` signs HMAC-SHA256 bearer tokens and is never printed or logged.
+- Leave `DATABASE_URL=` empty for local SQLite (`LAB_DB_PATH=backend/data/lab.db`),
+  or set `DATABASE_URL` for PostgreSQL / Supabase.
 
 ## Halaman dan API
 
-HTML pages (all served by `backend/presentation/routes.py`):
+Frontend pages (`frontend/src/server.js`):
 
-| Path | Purpose |
-|---|---|
-| `/` | Dashboard: stock totals, approval queue, tools with low stock, request counters. |
-| `/alat` | Tool catalog with create, edit, and delete forms. |
-| `/alat/{id}` | Tool detail with the edit form and the loans that reference the tool. |
-| `/peminjaman` | Loan form, loan queue, approve / reject / return actions, and "Evaluasi AI". |
-| `/monitoring` | Live monitoring: online counter, connection status, pending queue, activity history. |
-| `/logs` | Activity log summary: requests per status code, endpoints per status, unique IPs. |
-| `/csr` | Client-side rendered catalog: empty table body filled by `fetch('/api/alat')`. |
-| `/ssr` | Server-side rendered catalog: the same rows already present in the HTML. |
-
-REST endpoints (from `docs/CONTRACT.md`):
-
-| Method and path | Success | Errors |
+| Path | Role | Purpose |
 |---|---|---|
-| `GET /health` | 200 `{"status":"ok","dependencies":{"db":"ok"}}` | 503 |
-| `GET /api/alat` | 200 [Alat] | |
-| `POST /api/alat` | 201 Alat | 422 |
-| `GET /api/alat/{id}` | 200 Alat | 404 |
-| `PUT /api/alat/{id}` | 200 Alat | 404, 422 |
-| `DELETE /api/alat/{id}` | 204 (empty body) | 404, 409 |
-| `POST /api/peminjaman` | 201 Peminjaman | 404, 409, 422 |
-| `GET /api/peminjaman` | 200 [Peminjaman], newest first | |
-| `GET /api/peminjaman/{id}` | 200 Peminjaman | 404 |
-| `PATCH /api/peminjaman/{id}/status` | 200 Peminjaman | 404, 409, 422 |
-| `POST /api/peminjaman/{id}/evaluate` | 200 GradingSummary | 404 |
-| `GET /api/logs/summary` | 200 LogSummary | |
-| `WS /ws` | WebSocket handshake, then `welcome` / `online` / `tick` / `pong` frames | |
+| `/login`, `/logout` | Public | Sign in and clear `lab_token` cookie |
+| `/` | `admin`, `kelas` | Dashboard: stock totals, active queue, low-stock tools |
+| `/alat` | `admin`, `kelas` | Tool catalog with images (CRUD forms for `admin`) |
+| `/alat/:id` | `admin`, `kelas` | Tool detail, edit form (`admin`), related loans |
+| `/peminjaman` | `admin`, `kelas` | Loan request form; all loans + actions for `admin`, own loans for `kelas` |
+| `/umpan-balik` | `admin`, `kelas` | Submit condition feedback; view all & mark `ditangani` (`admin`) |
+| `/akun` | `admin` | Manage shared class accounts (`kelas`) |
+| `/monitoring` | `admin` | Live WebSocket queue, online counter, activity log |
+| `/logs` | `admin` | HTTP audit log summary |
+| `/csr` | `admin`, `kelas` | Client-side rendered catalog (`fetch('/api/alat')`) |
+| `/ssr` | `admin`, `kelas` | Server-side rendered catalog (rendered in initial HTML) |
 
-## Topik Praktikum
+REST & WebSocket endpoints (`backend/api/routes.py`, `backend/websocket/routes.py`):
 
-| # | Topic | Files |
+| Method and path | Role | Success | Errors |
+|---|---|---|---|
+| `GET /health` | Public | 200 `{"status":"ok","dependencies":{"db":"ok"}}` | 503 |
+| `POST /api/auth/login` | Public | 200 `LoginResponse` | 401, 422 |
+| `GET /api/auth/me` | Any auth | 200 `AkunPublic` | 401 |
+| `GET /api/akun` | `admin` | 200 `[AkunPublic]` | 401, 403 |
+| `POST /api/akun` | `admin` | 201 `AkunPublic` | 401, 403, 409, 422 |
+| `PATCH /api/akun/{id}/password` | `admin` | 200 `AkunPublic` | 401, 403, 404, 422 |
+| `DELETE /api/akun/{id}` | `admin` | 204 | 401, 403, 404, 422 |
+| `GET /api/alat` | Any auth | 200 `[Alat]` | 401 |
+| `POST /api/alat` | `admin` | 201 `Alat` | 401, 403, 422 |
+| `GET /api/alat/{id}` | Any auth | 200 `Alat` | 401, 404 |
+| `PUT /api/alat/{id}` | `admin` | 200 `Alat` | 401, 403, 404, 422 |
+| `DELETE /api/alat/{id}` | `admin` | 204 | 401, 403, 404, 409 |
+| `POST /api/peminjaman` | Any auth | 201 `Peminjaman` | 401, 404, 409, 422 |
+| `GET /api/peminjaman` | `admin` | 200 `[Peminjaman]` | 401, 403 |
+| `GET /api/peminjaman/saya` | Any auth | 200 `[Peminjaman]` | 401 |
+| `GET /api/peminjaman/{id}` | Any auth | 200 `Peminjaman` (`kelas` own only) | 401, 403, 404 |
+| `PATCH /api/peminjaman/{id}/status` | `admin` | 200 `Peminjaman` | 401, 403, 404, 409, 422 |
+| `POST /api/peminjaman/{id}/evaluate` | `admin` | 200 `GradingSummary` | 401, 403, 404 |
+| `GET /api/umpan-balik` | `admin` | 200 `[UmpanBalik]` | 401, 403 |
+| `POST /api/umpan-balik` | Any auth | 201 `UmpanBalik` | 401, 404, 422 |
+| `PATCH /api/umpan-balik/{id}/status` | `admin` | 200 `UmpanBalik` | 401, 403, 404, 422 |
+| `GET /api/logs/summary` | `admin` | 200 `LogSummary` | 401, 403 |
+| `WS /ws?token=<bearer>` | `admin` | `welcome` / `online` / `tick` / `pong` | `4401`, `4403` |
+
+## Topik Praktikum (10 Modul)
+
+| # | Topic | Implementation Files |
 |---|---|---|
-| 1 | Python Immutable Data Structure and Log Tracker | `backend/audit_log/models.py` (immutable `LogEntry` namedtuple), `backend/audit_log/tracker.py` (`MemoryLogTracker`, `Counter` / `defaultdict` / `set`), `backend/audit_log/interfaces.py`, `backend/audit_log/middleware.py` |
-| 2 | SOLID: SRP, OCP, LSP (Python, no Java) | `backend/business_logic/solid/processor.py` (SRP), `backend/business_logic/solid/printer.py`, `backend/business_logic/solid/storage.py`, `backend/business_logic/solid/interfaces.py` (`ITaxCalculator`, `DosenTax`, `StaffTax`, `MahasiswaTax`) |
-| 3 | Five SOLID Principles: adds ISP and DIP (Python, no Java) | `backend/business_logic/solid/interfaces.py` (`IReportGenerator`, `IDataExporter`), `backend/business_logic/solid/demo.py` (swappable implementations), `backend/business_logic/solid/printer.py`, `backend/business_logic/solid/storage.py` |
-| 4 | Git Version Control and Environment Configuration | `backend/config.py` (`python-dotenv`, `Settings`), `.env.example`, `.gitignore`, branch and commit history |
-| 5 | Layered Architecture and Error Handling in Python | `backend/business_logic/service.py`, `backend/business_logic/interfaces.py`, `backend/data_access/repository.py`, `backend/exceptions.py`, `backend/dependencies.py`, `docs/ADR-001.md` |
-| 6 | REST API and Pydantic Validation with FastAPI | `backend/api/routes.py`, `backend/api/schemas.py` (`AlatInput`, `LoanInput`, `Peminjaman`, `LogSummary`), `backend/main.py` |
-| 7 | AI Evaluator with Pydantic and Abstract Interface | `backend/ai_evaluator/interfaces.py` (`IAIEvaluator`), `backend/ai_evaluator/mock.py` (`MockAIEvaluator`), `backend/ai_evaluator/schemas.py` (`GradingSummary`), `backend/ai_evaluator/fallback.py` |
-| 8 | Retry, Exponential Backoff, and Fallback Service | `backend/retry_fallback/resilient.py` (`RetryFallbackEvaluator`), `backend/retry_fallback/jsonl_logger.py` (`JsonlAttemptLogger`), `backend/ai_evaluator/fallback.py`, `docs/ADR-002.md` |
-| 9 | WebSocket, Real-Time Monitoring, and Server Push | `backend/websocket/manager.py` (`ConnectionManager`), `backend/websocket/routes.py`, `backend/static/app.js` (ping, reconnect backoff), `backend/templates/monitoring.html`, `docs/ADR-003.md` |
-| 10 | CSR, SSR, and Lighthouse | `backend/presentation/routes.py` (`/csr`, `/ssr`), `backend/templates/csr.html`, `backend/templates/ssr.html`, `backend/templates/partials/katalog_tabel.html`, `backend/static/app.js`, `docs/ADR-004.md` |
-
-Topics 2 and 3 are implemented in Python only; there is no Java code in this
-project.
-
-## Catatan Git
-
-- Branches: `feat/backend-core` and `feat/audit-log` for the backend,
-  `feat/frontend-ui` for the frontend.
-- Merge order: backend first, then frontend, then `feat/audit-log` with
-  `--no-ff` so the audit-log merge keeps its own commit.
-- Commits and pull requests use imperative English messages. No force-push.
-- `.env`, `*.db`, and `logs/` are never committed (see `.gitignore`).
-- Tag `v1.0.0` after the integration check in `docs/TESTING.md` passes.
+| 1 | Python Immutable Data Structure and Log Tracker | `backend/audit_log/models.py` (`LogEntry` namedtuple), `backend/audit_log/tracker.py` (`MemoryLogTracker`), `backend/audit_log/interfaces.py`, `backend/audit_log/middleware.py` |
+| 2 | SOLID: SRP, OCP, LSP (Python, no Java) | `backend/business_logic/solid/processor.py`, `printer.py`, `storage.py`, `interfaces.py` (`ITaxCalculator`, `DosenTax`, `StaffTax`, `MahasiswaTax`) |
+| 3 | Five SOLID Principles: adds ISP and DIP (Python, no Java) | `backend/business_logic/solid/interfaces.py` (`IReportGenerator`, `IDataExporter`), `demo.py`, `printer.py`, `storage.py` |
+| 4 | Git Version Control and Environment Configuration | `backend/config.py` (`python-dotenv`, `Settings`), `.env.example`, `.gitignore`, Git branch/PR history |
+| 5 | Layered Architecture and Error Handling in Python | `backend/business_logic/service.py`, `auth_service.py`, `backend/data_access/repository.py`, `backend/exceptions.py`, `backend/dependencies.py`, `docs/ADR-001.md` |
+| 6 | REST API and Pydantic Validation with FastAPI | `backend/api/routes.py`, `backend/api/schemas.py`, `backend/main.py`, `backend/security.py` |
+| 7 | AI Evaluator with Pydantic and Abstract Interface | `backend/ai_evaluator/interfaces.py`, `mock.py`, `schemas.py` (`GradingSummary`), `fallback.py` |
+| 8 | Retry, Exponential Backoff, and Fallback Service | `backend/retry_fallback/resilient.py` (`RetryFallbackEvaluator`), `jsonl_logger.py`, `docs/ADR-002.md` |
+| 9 | WebSocket, Real-Time Monitoring, and Server Push | `backend/websocket/manager.py`, `routes.py`, `frontend/public/js/monitoring.js`, `frontend/views/monitoring.ejs`, `docs/ADR-003.md` |
+| 10 | CSR, SSR, and Lighthouse | `frontend/src/server.js` (`/csr`, `/ssr`), `frontend/views/csr.ejs`, `frontend/views/ssr.ejs`, `frontend/public/js/csr.js`, `docs/ADR-004.md`, `docs/LIGHTHOUSE.md` |
 
 ## Perbandingan CSR vs SSR (Lighthouse)
 
-Both pages render the same catalog with the same markup
-(`backend/templates/partials/katalog_tabel.html`). `/csr` ships an empty table
-body plus a `<template>` prototype row and fills the rows through
-`fetch('/api/alat')` in `backend/static/app.js`; `/ssr` ships the rows already
-in the HTML.
-
-Measured with Lighthouse 13.9.1, mobile form factor, simulated "Fast 3G"
-throttling. The full commands, the raw audit values, and the complete analysis
-are in `docs/LIGHTHOUSE.md`; the rendering decision itself is recorded in
-`docs/ADR-004.md`.
+Measured on the Node.js Express/EJS/Tailwind frontend (`http://127.0.0.1:3010`)
+backed by FastAPI (`http://127.0.0.1:8010`) using Lighthouse `12.8.2`, mobile
+form factor (`412x823`, DPR `1.75`), and simulated Fast 3G throttling
+(`rttMs=150`, `throughputKbps=1638.4`, `cpuSlowdownMultiplier=4`). Full commands
+and raw metrics are in `docs/LIGHTHOUSE.md`.
 
 | Metric | `/csr` | `/ssr` |
 |---|---|---|
-| Performance score | 0.79 | 1.00 |
-| FCP (First Contentful Paint) | 905.56 ms (0.9 s) | 906.99 ms (0.9 s) |
-| LCP (Largest Contentful Paint) | 905.56 ms (0.9 s) | 906.99 ms (0.9 s) |
+| Performance score | 0.95 | 0.99 |
+| FCP (First Contentful Paint) | 1509.56 ms (1.5 s) | 1512.84 ms (1.5 s) |
+| LCP (Largest Contentful Paint) | 2034.56 ms (2.0 s) | 1737.84 ms (1.7 s) |
+| CLS (Cumulative Layout Shift) | 0.123 | 0 |
+| TBT (Total Blocking Time) | 0 ms | 0 ms |
+| Network requests | 15 | 13 |
 
-To reproduce: start the server with `uvicorn backend.main:app --port 8000`,
-then run Lighthouse on `http://127.0.0.1:8000/csr` and on
-`http://127.0.0.1:8000/ssr` with mobile emulation and the "Fast 3G" simulated
-throttling profile. The exact command lines, including the explicit RTT,
-throughput, and CPU-slowdown flags, are in `docs/LIGHTHOUSE.md`.
-
-Analysis: both pages paint at essentially the same moment — about 0.9 s on the
-throttled link — so at first paint neither rendering strategy wins; the
-document itself is a single small HTML response, and the difference between
-905.56 ms (CSR) and 906.99 ms (SSR) is inside run-to-run noise for a local
-server. The real gap shows up in what happens *after* the first paint, and
-there the SSR page is clearly better: its score is 1.00 against 0.79 for CSR,
-because the SSR rows are already in the HTML, while the CSR page has to issue a
-second request to `/api/alat` after the document arrives (visible in the
-network log: 8 requests for CSR versus 7 for SSR) and rebuild the table
-client-side, which produces a cumulative layout shift of 0.489 on CSR against
-0.001 on SSR — that CLS is the single largest deduction on the CSR page. In
-other words, on a throttled connection SSR wins on *perceived* stability and on
-time-to-interactive rather than on the raw paint timer, while CSR pays a full
-extra round trip for data the server already had in hand.
-
-One caveat for the `/csr` numbers: the catalog content itself only arrives
-through `fetch('/api/alat')` executed by `backend/static/app.js`, which
-Lighthouse does not count toward FCP or LCP — a headless Chrome run with the
-JavaScript enabled confirms the table does populate client-side (14
-`baris-alat` rows rendered, seeded tool names present, the loading notice
-hidden), but that client-side work is invisible to the paint metrics. The CSR
-page's real user cost is therefore slightly worse than its 0.9 s LCP suggests.
+Analysis: both pages reach FCP at ~1.5 s, because the initial HTML document is
+small in both cases. After FCP, `/ssr` wins on LCP (`1.7 s` vs `2.0 s`),
+visual stability (`0` vs `0.123` CLS), and network efficiency (`13` vs `15`
+requests) because tool rows and `<img src="...">` elements are already in the
+server-rendered HTML, whereas `/csr` must wait for `frontend/public/js/csr.js`
+to fetch `/api/alat` and replace the loading placeholder.
 
 ## Pengujian
 
 ```bash
-python -m pytest -q
-python -m backend.business_logic.solid.demo
+# Full automated suite (SQLite; Postgres tests opt-in via TEST_DATABASE_URL)
+.venv\Scripts\python.exe -m pytest -q
+
+# SOLID demonstration
+.venv\Scripts\python.exe -m backend.business_logic.solid.demo
 ```
 
-`python -m pytest -q` runs the whole suite. The frontend checks live in
-`tests/test_rendering.py`:
-
-```bash
-python -m pytest -q tests/test_rendering.py
-```
-
-The SOLID demo prints the evidence for SRP, OCP, LSP, ISP, DIP, polymorphism,
-and constructor injection:
-
-```bash
-python -m backend.business_logic.solid.demo
-```
-
-`docs/TESTING.md` additionally requires, on port 8010 for the backend and
-port 8011 for the frontend:
-
-- Backend: `/health` 200, a valid loan 201, NIM `"123"` 422, too many items
-  409, unknown tool 404, `/api/logs/summary` 200.
-- Frontend: every page returns 200.
+Observed results:
+- SQLite suite: **110 passed, 5 skipped** (Postgres tests skipped when `TEST_DATABASE_URL` is unset).
+- PostgreSQL 17.6 integration suite (`tests/test_postgres.py`): **5 passed**.
+- Live two-server HTTP smoke (`:8010` backend + `:3010` frontend): **68/68 checks passed**.

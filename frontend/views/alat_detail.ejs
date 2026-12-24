@@ -1,0 +1,109 @@
+<%- include('partials/header') %>
+<div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+  <a href="/csr" class="inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:underline">&larr; Kembali ke katalog</a>
+  <% if (isAdmin) { %>
+    <a href="/alat/<%= alat.id %>/edit" class="btn btn-ghost btn-small">Ubah Alat</a>
+  <% } %>
+</div>
+
+<div class="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+  <section class="card h-fit">
+    <div class="overflow-hidden rounded-lg border border-line bg-accent-soft">
+      <img src="<%= alat.gambar_url || '/images/placeholder.svg' %>" alt="Gambar <%= alat.nama %>" class="aspect-[16/10] w-full object-cover">
+    </div>
+    <div class="mt-4 flex flex-wrap items-center gap-2">
+      <span class="rounded-full bg-paper px-2.5 py-0.5 text-xs font-semibold text-ink-700"><%= alat.kategori %></span>
+      <span class="<%= stockBadgeClass(alat) %>"><%= stockLabel(alat) %></span>
+      <span class="font-mono text-xs text-muted">#<%= alat.id %></span>
+    </div>
+    <h1 class="mt-2.5 text-2xl font-bold tracking-tight text-ink-950"><%= alat.nama %></h1>
+    <p class="mt-2 text-sm leading-relaxed text-muted"><%= alat.deskripsi || 'Tidak ada deskripsi.' %></p>
+    <div class="mt-5 rounded-lg border border-line bg-paper/70 p-3.5">
+      <div class="flex items-center justify-between text-sm">
+        <span class="font-semibold text-ink-700">Stok tersedia</span>
+        <span class="font-mono font-semibold text-ink-950"><%= alat.stok_tersedia %> / <%= alat.stok_total %> unit</span>
+      </div>
+      <div class="meter mt-2"><span class="meter-fill <%= stockTone(alat) %>" style="width: <%= stockPercent(alat) %>%"></span></div>
+    </div>
+    <% if (isAdmin) { %>
+      <form method="post" action="/alat/<%= alat.id %>/delete" class="mt-5 border-t border-line pt-4" data-konfirmasi="Hapus alat <%= alat.nama %>?">
+        <button type="submit" class="btn btn-danger btn-small">Hapus Alat</button>
+      </form>
+    <% } %>
+  </section>
+
+  <div class="grid content-start gap-6">
+    <section class="card">
+      <p class="panel-title text-accent-dark">Peminjaman</p>
+      <h2 class="mt-1 text-lg font-bold text-ink-950">Pinjam Alat Ini</h2>
+      <% if (user.role === 'kelas') { %>
+        <p class="mt-1 text-xs text-muted">Tercatat atas akun kelas <strong><%= user.nama_kelas %></strong> (<%= user.username %>).</p>
+      <% } %>
+      <% if ((Number(alat.stok_tersedia) || 0) === 0) { %>
+        <div class="mt-4 rounded-lg border border-amber-200 bg-amber-soft px-3.5 py-2.5 text-sm text-amber-800">Stok alat sedang habis. Peminjaman tidak dapat diajukan sampai stok tersedia kembali.</div>
+      <% } else { %>
+        <form method="post" action="/alat/<%= alat.id %>/pinjam" class="mt-4 grid gap-4">
+          <div class="grid gap-4 sm:grid-cols-2">
+            <label class="field">
+              <span class="field-label">NIM (10 digit)</span>
+              <input class="input" name="nim" pattern="\d{10}" maxlength="10" inputmode="numeric" placeholder="2301010001" required>
+            </label>
+            <label class="field">
+              <span class="field-label">Nama peminjam</span>
+              <input class="input" name="nama" minlength="3" placeholder="Nama mahasiswa" required>
+            </label>
+            <label class="field">
+              <span class="field-label">Ruang lab</span>
+              <select class="input" name="ruang_lab" required>
+                <option value="LAB_A">LAB_A</option>
+                <option value="LAB_B">LAB_B</option>
+                <option value="LAB_C">LAB_C</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="field-label">Tanggal</span>
+              <input class="input" type="date" name="tanggal" value="<%= today %>" min="<%= today %>" required>
+            </label>
+            <label class="field">
+              <span class="field-label">Jam ke</span>
+              <select class="input" name="jam_ke" required>
+                <% for (let j = 1; j <= 8; j++) { %><option value="<%= j %>">Jam ke-<%= j %></option><% } %>
+              </select>
+            </label>
+            <label class="field">
+              <span class="field-label">Jumlah unit</span>
+              <input class="input" type="number" name="jumlah" min="1" max="<%= alat.stok_tersedia %>" value="1" required>
+            </label>
+          </div>
+          <label class="field">
+            <span class="field-label">Keperluan</span>
+            <textarea class="input" name="keperluan" rows="2" minlength="3" placeholder="Keperluan peminjaman" required></textarea>
+          </label>
+          <div><button type="submit" class="btn btn-primary">Ajukan Peminjaman</button></div>
+        </form>
+      <% } %>
+    </section>
+
+    <section class="card">
+      <p class="panel-title">Umpan Balik Kondisi</p>
+      <h2 class="mt-1 text-lg font-bold text-ink-950">Laporkan Kondisi Barang</h2>
+      <p class="mt-1 text-xs text-muted">Beritahu admin apakah alat dalam kondisi baik, rusak, atau mengalami error setelah digunakan.</p>
+      <form method="post" action="/alat/<%= alat.id %>/umpan-balik" class="mt-4 grid gap-4">
+        <label class="field">
+          <span class="field-label">Kondisi</span>
+          <select class="input" name="kondisi" required>
+            <option value="baik">Baik</option>
+            <option value="rusak">Rusak</option>
+            <option value="error">Error</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field-label">Pesan</span>
+          <textarea class="input" name="pesan" rows="3" minlength="3" maxlength="1000" placeholder="Contoh: layar berkedip saat dinyalakan" required></textarea>
+        </label>
+        <div><button type="submit" class="btn btn-ghost">Kirim Umpan Balik</button></div>
+      </form>
+    </section>
+  </div>
+</div>
+<%- include('partials/footer') %>
