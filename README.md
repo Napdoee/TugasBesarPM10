@@ -49,7 +49,7 @@ flowchart TD
     browser["Browser (EJS / Tailwind / Vanilla JS)"]
     subgraph fe["Frontend Server (Node.js + Express, port 3000)"]
         express["frontend/src/server.js<br/>HttpOnly lab_token cookie + /api/* proxy"]
-        views["frontend/views/*.ejs<br/>/login, /, /alat, /peminjaman, /umpan-balik, /akun, /monitoring, /logs, /csr, /ssr"]
+        views["frontend/views/*.ejs<br/>/login, /ssr, /laporan, /alat, /peminjaman, /umpan-balik, /akun, /monitoring, /logs, /csr"]
         fejs["frontend/public/js/<br/>csr.js, monitoring.js, pages.js, confirm.js"]
     end
     subgraph be["Backend Server (FastAPI + Uvicorn, port 8000)"]
@@ -119,9 +119,9 @@ via constructors in `backend/dependencies.py`. See `docs/ADR-001.md`.
 │   │   └── server.js
 │   ├── views/
 │   │   ├── partials/         # header.ejs, footer.ejs
-│   │   ├── login.ejs, index.ejs, alat.ejs, alat_detail.ejs
+│   │   ├── login.ejs, ssr.ejs, laporan.ejs, alat.ejs, alat_detail.ejs, alat_form.ejs
 │   │   ├── peminjaman.ejs, umpan_balik.ejs, akun.ejs
-│   │   ├── monitoring.ejs, logs.ejs, csr.ejs, ssr.ejs, error.ejs
+│   │   ├── monitoring.ejs, logs.ejs, csr.ejs, error.ejs
 │   └── public/
 │       ├── styles.css        # Compiled Tailwind CSS v4
 │       ├── fonts/
@@ -135,14 +135,15 @@ via constructors in `backend/dependencies.py`. See `docs/ADR-001.md`.
 │   ├── PRD.md
 │   ├── PROMPT_A.md
 │   ├── PROMPT_B.md
+│   ├── screenshots/          # UI screenshots from the live Railway deployment
 │   └── TESTING.md
 └── tests/
 ```
 
 ## Menjalankan Secara Lokal
 
-Docker is **not** required. Run the FastAPI backend and Express frontend in two
-terminals:
+No Dockerfile is required for local runs or deployment; run the FastAPI backend
+and Express frontend in two terminals:
 
 ```bash
 # 1. Backend setup (Python 3.11+)
@@ -159,9 +160,9 @@ npm run build:css
 BACKEND_URL=http://127.0.0.1:8000 FRONTEND_PORT=3000 node src/server.js
 ```
 
-Default admin credentials on first run (from `.env.example`): `admin` /
-`admin123` (configurable via `ADMIN_USERNAME` and `ADMIN_PASSWORD`).
-Open <http://127.0.0.1:3000/login>. Backend health check is at
+Default admin credentials on first run come from `ADMIN_USERNAME` and
+`ADMIN_PASSWORD` in `.env` (see `.env.example`). Change them before exposing
+the app publicly. Open <http://127.0.0.1:3000/login>. Backend health check is at
 <http://127.0.0.1:8000/health> and Swagger docs at <http://127.0.0.1:8000/docs>.
 
 Notes on `.env`:
@@ -170,23 +171,50 @@ Notes on `.env`:
 - Leave `DATABASE_URL=` empty for local SQLite (`LAB_DB_PATH=backend/data/lab.db`),
   or set `DATABASE_URL` for PostgreSQL / Supabase.
 
+## Deployment (Railway + Supabase)
+
+The project is deployed without a Dockerfile using Railway's Railpack builder
+and Supabase PostgreSQL:
+
+- **Live frontend:** <https://frontend-production-2b3f255f.up.railway.app>
+- **Live backend:** <https://backend-production-b0ab1641.up.railway.app>
+  (`/health` reports database connectivity)
+- **Database:** Supabase PostgreSQL project `lab-komputer` in
+  `ap-southeast-1`, accessed through the Supavisor pooler
+  (`aws-1-ap-southeast-1.pooler.supabase.com:5432`) with a dedicated `lab_app`
+  role. The backend uses `psycopg_pool` with prepared statements disabled
+  (`prepare_threshold=None`) for pooler compatibility and caches repository
+  service instances per process.
+- **Railway backend service:** repository root, start command
+  `uvicorn backend.main:app --host 0.0.0.0 --port $PORT`, healthcheck `/health`.
+  Variables: `DATABASE_URL`, `SECRET_TOKEN`, `ADMIN_USERNAME`,
+  `ADMIN_PASSWORD`, `APP_HOST`, `APP_PORT`, `PYTHONUNBUFFERED`.
+- **Railway frontend service:** root directory `/frontend`, start command
+  `node src/server.js`, healthcheck `/healthz`. Variables: `BACKEND_URL`,
+  `PUBLIC_WS_URL`, `COOKIE_SECURE`, `NODE_ENV`, `FRONTEND_HOST`.
+- **Region and source:** both Railway services run in `sin` (Singapore), the
+  same region as Supabase, and deploy automatically from branch
+  `feat/modular-frontend`. No Dockerfile or compose file is used.
+
 ## Halaman dan API
 
 Frontend pages (`frontend/src/server.js`):
 
 | Path | Role | Purpose |
 |---|---|---|
-| `/login`, `/logout` | Public | Sign in and clear `lab_token` cookie |
-| `/` | `admin`, `kelas` | Dashboard: stock totals, active queue, low-stock tools |
-| `/alat` | `admin`, `kelas` | Tool catalog with images (CRUD forms for `admin`) |
-| `/alat/:id` | `admin`, `kelas` | Tool detail, edit form (`admin`), related loans |
+| `/login`, `/logout` | Public | Sign in and clear the `lab_token` cookie |
+| `/` | Public | Redirect `302`: `/ssr` when authenticated, `/login` otherwise |
+| `/ssr` | `admin`, `kelas` | Dashboard "Ikhtisar" (SSR): stock totals, active queue, low-stock tools, recent loans/feedback, and server-rendered catalog |
+| `/laporan` | `admin` | Laporan & Evaluasi: loan report summary and per-loan AI evaluation |
+| `/alat` | `admin` | Tool catalog with images and CRUD actions |
+| `/alat/baru`, `/alat/:id/edit` | `admin` | Create and edit tool forms |
+| `/alat/:id` | `admin`, `kelas` | Tool detail, related loans, loan request and condition feedback forms |
 | `/peminjaman` | `admin`, `kelas` | Loan request form; all loans + actions for `admin`, own loans for `kelas` |
-| `/umpan-balik` | `admin`, `kelas` | Submit condition feedback; view all & mark `ditangani` (`admin`) |
+| `/umpan-balik` | `admin` | View condition feedback and mark it `ditangani` |
 | `/akun` | `admin` | Manage shared class accounts (`kelas`) |
 | `/monitoring` | `admin` | Live WebSocket queue, online counter, activity log |
 | `/logs` | `admin` | HTTP audit log summary |
 | `/csr` | `admin`, `kelas` | Client-side rendered catalog (`fetch('/api/alat')`) |
-| `/ssr` | `admin`, `kelas` | Server-side rendered catalog (rendered in initial HTML) |
 
 REST & WebSocket endpoints (`backend/api/routes.py`, `backend/websocket/routes.py`):
 
@@ -255,6 +283,29 @@ requests) because tool rows and `<img src="...">` elements are already in the
 server-rendered HTML, whereas `/csr` must wait for `frontend/public/js/csr.js`
 to fetch `/api/alat` and replace the loading placeholder.
 
+## Dokumentasi Antarmuka
+
+UI screenshots captured from the live Railway deployment are stored in
+`docs/screenshots/` (1440x900, headless Chrome):
+
+| File | Page |
+|---|---|
+| `01-login.png` | `/login` |
+| `02-dashboard-ikhtisar.png` | `/ssr` (Dashboard "Ikhtisar") |
+| `03-laporan-evaluasi.png` | `/laporan` (Laporan & Evaluasi) |
+| `04-peminjaman.png` | `/peminjaman` |
+| `05-katalog-alat-admin.png` | `/alat` |
+| `06-katalog-csr.png` | `/csr` |
+| `07-monitoring-realtime.png` | `/monitoring` |
+| `08-umpan-balik.png` | `/umpan-balik` |
+| `09-akun-kelas.png` | `/akun` |
+| `10-log-audit.png` | `/logs` |
+
+![Dashboard Ikhtisar](docs/screenshots/02-dashboard-ikhtisar.png)
+
+Lighthouse results for `/csr` and `/ssr` are documented in
+[`docs/LIGHTHOUSE.md`](docs/LIGHTHOUSE.md).
+
 ## Pengujian
 
 ```bash
@@ -266,6 +317,6 @@ to fetch `/api/alat` and replace the loading placeholder.
 ```
 
 Observed results:
-- SQLite suite: **110 passed, 5 skipped** (Postgres tests skipped when `TEST_DATABASE_URL` is unset).
+- SQLite suite: **111 passed, 5 skipped** (Postgres tests skipped when `TEST_DATABASE_URL` is unset).
 - PostgreSQL 17.6 integration suite (`tests/test_postgres.py`): **5 passed**.
 - Live two-server HTTP smoke (`:8010` backend + `:3010` frontend): **68/68 checks passed**.
